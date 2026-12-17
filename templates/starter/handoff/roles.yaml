@@ -1,0 +1,32 @@
+# Who is on this project and what each member may do.
+# Spec: https://github.com/pkkfearyyyy-del/ai-handoff-framework/blob/main/SPEC.md
+spec: "0.1"
+project: my-project
+roles:
+  - id: owner
+    kind: human
+    title: Project owner (merges, releases, pays, sends external messages)
+    can: [read, write, open_pr, review, merge, release, external_send, spend, delete]
+  - id: claude
+    kind: agent
+    runner: claude-code
+    title: Lead engineer and dispatcher
+    can: [read, write, open_pr, review, triage]
+  - id: codex
+    kind: agent
+    runner: codex
+    title: Implementer and reviewer
+    can: [read, write, open_pr, review]
+  - id: gemini
+    kind: agent
+    runner: gemini-cli
+    title: Research and triage
+    can: [read, triage]
+  - id: chatgpt
+    kind: agent
+    runner: manual
+    title: Planning and second opinions (read-only)
+    can: [read]
+rules:
+  irreversible_requires: human
+  self_review: false

@@ -1,0 +1,73 @@
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { stringify } from "yaml";
+
+function nextNumber(dir: string, prefix: "T" | "H"): string {
+  let max = 0;
+  if (existsSync(dir)) {
+    for (const f of readdirSync(dir)) {
+      const m = new RegExp(`^${prefix}-(\\d+)`).exec(f);
+      if (m) max = Math.max(max, Number(m[1]));
+    }
+  }
+  return `${prefix}-${String(max + 1).padStart(4, "0")}`;
+}
+
+export function slugify(title: string): string {
+  const slug = title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48)
+    .replace(/-+$/g, "");
+  return slug || "task";
+}
+
+function frontMatter(data: Record<string, unknown>): string {
+  return `---\n${stringify(data).trimEnd()}\n---\n`;
+}
+
+export function newTask(root: string, title: string, opts: { owner?: string; reviewer?: string } = {}): string {
+  const dir = join(root, ".handoff", "tasks");
+  mkdirSync(dir, { recursive: true });
+  const id = nextNumber(dir, "T");
+  const data: Record<string, unknown> = { id, title, status: opts.owner ? "assigned" : "open" };
+  if (opts.owner) data.owner = opts.owner;
+  if (opts.reviewer) data.reviewer = opts.reviewer;
+  data.acceptance = ["Describe a condition that can be checked"];
+  const file = join(dir, `${id}-${slugify(title)}.md`);
+  writeFileSync(file, `${frontMatter(data)}\nContext, links and notes.\n`, { flag: "wx" });
+  return file;
+}
+
+export function newHandoff(
+  root: string,
+  opts: { task: string; from: string; to: string; date?: string },
+): string {
+  const dir = join(root, ".handoff", "handoffs");
+  mkdirSync(dir, { recursive: true });
+  const id = nextNumber(dir, "H");
+  const date = opts.date ?? new Date().toISOString().slice(0, 10);
+  const data = { id, task: opts.task, from: opts.from, to: opts.to, date };
+  const body = [
+    "## Goal",
+    "",
+    "",
+    "## Done",
+    "",
+    "",
+    "## Verification",
+    "",
+    "",
+    "## Open issues",
+    "",
+    "",
+    "## Next",
+    "",
+    "",
+  ].join("\n");
+  const file = join(dir, `${id}.md`);
+  writeFileSync(file, `${frontMatter(data)}\n${body}`, { flag: "wx" });
+  return file;
+}
