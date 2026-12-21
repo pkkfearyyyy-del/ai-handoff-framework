@@ -4,6 +4,9 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
+### Compatibility
+- Explicitly include the existing Node type definitions when compiling with TypeScript 7.
+
 ### Added
 - Handoff Spec v0.1 draft (`SPEC.md`, Traditional Chinese guide in `docs/`).
 - `aihf init`, `aihf validate` (`--json`, `--strict`) and `aihf new task|handoff`.
