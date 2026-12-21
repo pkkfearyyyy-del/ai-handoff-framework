@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse } from "yaml";
 import { parseFrontMatter, sections } from "./frontmatter.js";
@@ -32,7 +32,20 @@ export interface Result {
 
 /** Validate the .handoff/ folder of a project. `root` may be the project or the .handoff folder itself. */
 export function validate(root: string): Result {
-  const dir = existsSync(join(root, ".handoff")) ? join(root, ".handoff") : root;
+  return inspect(root).result;
+}
+
+/** Dispatch uses exactly the documents that were validated. */
+export interface Workspace {
+  result: Result;
+  roles: Map<string, Role>;
+  tasks: Map<string, Doc>;
+  skills: Map<string, Doc>;
+  handoffs: Doc[];
+}
+
+export function inspect(root: string): Workspace {
+  const dir = lstatSync(join(root, ".handoff"), { throwIfNoEntry: false }) ? join(root, ".handoff") : root;
   const issues: Issue[] = [];
   const rel = (p: string) => relative(root, p) || p;
   const add = (level: Issue["level"], code: string, file: string, message: string) =>
@@ -40,13 +53,38 @@ export function validate(root: string): Result {
 
   const counts = { roles: 0, tasks: 0, handoffs: 0, skills: 0 };
 
+  const tasks = new Map<string, Doc>();
+  const roles = new Map<string, Role>();
+  const skills = new Map<string, Doc>();
+  const handoffs: Doc[] = [];
+  const workspace = { result: { root, issues, counts }, roles, tasks, skills, handoffs };
+
+  // Read only ordinary entries below the checkout, including for dry runs.
+  function safe(path: string, kind: "file" | "directory"): boolean {
+    const entry = lstatSync(path, { throwIfNoEntry: false });
+    if (!entry) return false;
+    if (kind === "directory" ? entry.isDirectory() : entry.isFile()) return true;
+    add("error", "workspace.entry", path, `expected a regular ${kind} without symlinks`);
+    return false;
+  }
+
+  function listMarkdown(folder: string): string[] {
+    if (!safe(folder, "directory")) return [];
+    return readdirSync(folder)
+      .filter((f) => f.endsWith(".md") && !f.startsWith("_") && f.toLowerCase() !== "readme.md")
+      .sort()
+      .map((f) => join(folder, f))
+      .filter((p) => safe(p, "file"));
+  }
+
+  if (!safe(dir, "directory") && issues.length) return workspace;
+
   // ---------- roles ----------
   const rolesPath = join(dir, "roles.yaml");
-  const roles = new Map<string, Role>();
   let irreversibleRequires = "human";
   let selfReview = false;
 
-  if (!existsSync(rolesPath)) {
+  if (!safe(rolesPath, "file")) {
     add("error", "roles.missing", rolesPath, "roles.yaml not found (run `aihf init`)");
   } else {
     let raw: unknown;
@@ -105,7 +143,7 @@ export function validate(root: string): Result {
               add("error", "role.runner", rolesPath, `agent "${id}": unknown runner "${runner}"`);
             }
           }
-          const can = Array.isArray(role.can) ? role.can.map(String) : null;
+          const can = Array.isArray(role.can) && role.can.every((a) => typeof a === "string") ? role.can : null;
           if (!can) {
             add("error", "role.can", rolesPath, `role "${id}": \`can\` must be a list of actions`);
           } else {
@@ -124,6 +162,8 @@ export function validate(root: string): Result {
             kind: String(role.kind),
             runner: typeof role.runner === "string" ? role.runner : undefined,
             can: can ?? [],
+            write_paths: role.write_paths as string[] | undefined,
+            deny_paths: role.deny_paths as string[] | undefined,
           });
         });
       }
@@ -149,7 +189,6 @@ export function validate(root: string): Result {
   }
 
   // ---------- tasks ----------
-  const tasks = new Map<string, Doc>();
   const tasksDir = join(dir, "tasks");
   for (const file of listMarkdown(tasksDir)) {
     const parsed = parseFrontMatter(readFileSync(file, "utf8"));
@@ -180,7 +219,7 @@ export function validate(root: string): Result {
   for (const [id, t] of tasks) {
     const d = t.data;
     if (typeof d.title !== "string" || !d.title.trim()) add("error", "task.title", t.file, `${id}: title is required`);
-    const status = String(d.status ?? "");
+    const status = typeof d.status === "string" ? d.status : "";
     if (!(TASK_STATUSES as readonly string[]).includes(status)) {
       add("error", "task.status", t.file, `${id}: status must be one of ${TASK_STATUSES.join(", ")}`);
     }
@@ -201,8 +240,8 @@ export function validate(root: string): Result {
       add("error", "task.acceptance", t.file, `${id}: acceptance must be a non-empty list of conditions`);
     }
     if (d.depends_on !== undefined) {
-      if (!Array.isArray(d.depends_on)) {
-        add("error", "task.depends-on", t.file, `${id}: depends_on must be a list`);
+      if (!Array.isArray(d.depends_on) || !d.depends_on.every((dep) => typeof dep === "string")) {
+        add("error", "task.depends-on", t.file, `${id}: depends_on must be a list of task ids`);
       } else {
         for (const dep of d.depends_on) {
           const depTask = tasks.get(String(dep));
@@ -213,7 +252,10 @@ export function validate(root: string): Result {
         }
       }
     }
-    if (d.skills !== undefined && !Array.isArray(d.skills)) add("error", "task.skills", t.file, `${id}: skills must be a list`);
+    if (d.skills !== undefined &&
+        (!Array.isArray(d.skills) || !d.skills.every((s) => typeof s === "string" && SKILL_NAME.test(s)))) {
+      add("error", "task.skills", t.file, `${id}: skills must be a list of skill names`);
+    }
   }
 
   // dependency cycles
@@ -239,24 +281,23 @@ export function validate(root: string): Result {
 
   // ---------- skills ----------
   const skillsDir = join(dir, "skills");
-  const skillNames = new Set<string>();
-  if (existsSync(skillsDir)) {
+  if (safe(skillsDir, "directory")) {
     for (const name of readdirSync(skillsDir).sort()) {
       const folder = join(skillsDir, name);
-      if (!statSync(folder).isDirectory()) continue;
+      if (lstatSync(folder).isFile() || !safe(folder, "directory")) continue;
       const file = join(folder, "SKILL.md");
-      if (!existsSync(file)) {
+      if (!safe(file, "file")) {
         add("error", "skill.missing-file", folder, "skill folder has no SKILL.md");
         continue;
       }
       counts.skills++;
-      skillNames.add(name);
       const parsed = parseFrontMatter(readFileSync(file, "utf8"));
       if (!parsed.data) {
         add("error", "skill.front-matter", file, parsed.error ?? "invalid front matter");
         continue;
       }
       const d = parsed.data;
+      skills.set(name, { file, data: d, body: parsed.body });
       if (typeof d.name !== "string" || d.name.length > 64 || !SKILL_NAME.test(d.name)) {
         add("error", "skill.name", file, "name must be 1-64 lowercase letters, digits and single hyphens");
       } else if (d.name !== name) {
@@ -277,7 +318,7 @@ export function validate(root: string): Result {
   for (const [id, t] of tasks) {
     if (Array.isArray(t.data.skills)) {
       for (const s of t.data.skills) {
-        if (!skillNames.has(String(s))) {
+        if (!skills.has(String(s))) {
           add("warning", "task.unknown-skill", t.file, `${id}: skill "${s}" is not in .handoff/skills (fine if installed elsewhere)`);
         }
       }
@@ -295,15 +336,17 @@ export function validate(root: string): Result {
     counts.handoffs++;
     const d = parsed.data;
     const id = typeof d.id === "string" ? d.id : "";
+    handoffs.push({ file, data: d, body: parsed.body });
     if (!HANDOFF_ID.test(id)) add("error", "handoff.id", file, "id must look like H-0001");
     else if (handoffIds.has(id)) add("error", "handoff.duplicate-id", file, `handoff ${id} is defined more than once`);
     handoffIds.add(id);
     const label = id || file;
-    if (!tasks.has(String(d.task))) add("error", "handoff.unknown-task", file, `${label}: task "${d.task ?? ""}" does not exist`);
+    if (typeof d.task !== "string" || !tasks.has(d.task)) add("error", "handoff.unknown-task", file, `${label}: task "${d.task ?? ""}" does not exist`);
     for (const k of ["from", "to"]) {
       if (!roleExists(d[k])) add("error", "handoff.unknown-role", file, `${label}: ${k} "${d[k] ?? ""}" is not a role`);
     }
-    if (!ISO_DATE.test(String(d.date ?? "")) || Number.isNaN(Date.parse(String(d.date)))) {
+    if (typeof d.date !== "string" || !ISO_DATE.test(d.date) || Number.isNaN(Date.parse(d.date)) ||
+        new Date(d.date).toISOString().slice(0, 10) !== d.date) {
       add("error", "handoff.date", file, `${label}: date must be YYYY-MM-DD`);
     }
     const secs = sections(parsed.body);
@@ -315,13 +358,5 @@ export function validate(root: string): Result {
   }
 
   issues.sort((a, b) => (a.level === b.level ? a.file.localeCompare(b.file) : a.level === "error" ? -1 : 1));
-  return { root, issues, counts };
-}
-
-function listMarkdown(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".md") && !f.startsWith("_") && f.toLowerCase() !== "readme.md")
-    .sort()
-    .map((f) => join(dir, f));
+  return workspace;
 }

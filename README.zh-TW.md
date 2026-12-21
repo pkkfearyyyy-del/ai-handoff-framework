@@ -1,73 +1,65 @@
-# ai-handoff-framework
+# AI Handoff Framework
 
-**讓你的多個 AI 像一間小公司一樣運作：角色清楚、交接有紀錄、成果由別人驗收。**
+把任務、驗收條件和最近一次交接留在 Git。接手的人或 AI 可以直接看出誰在等複審、什麼工作能先做，以及上次驗證到了哪裡。
 
-[English](README.md) · [規格（中文說明）](docs/SPEC.zh-TW.md) · [範例](examples/demo-cafe-website)
+[English](README.md) · [中文規格](docs/SPEC.zh-TW.md) · [咖啡店範例](examples/demo-cafe-website) · [參與開發](CONTRIBUTING.md)
 
-> 狀態：**v0.1 alpha**。規格與 `init`、`validate`、`new` 指令已可使用；自動派工是下一階段。
+**v0.1 alpha** · Node.js 20 以上 · Apache-2.0
 
-## 為什麼要做這個
+## 先試跑一間虛構咖啡店
 
-現在很多人同一個專案會用好幾個 AI：Claude Code 寫程式、Codex 審查、Gemini 查資料、ChatGPT 幫忙規劃。但每個 AI 各記各的，換手就要重講一次專案；也沒有地方記錄誰被允許做什麼、成果到底有沒有人檢查過。
+npm 套件尚未發布，請從原始碼建置。範例不需要模型帳號或 API 金鑰。
 
-現有開放標準各管一塊：
-
-- **`AGENTS.md`**：這個專案是什麼
-- **Agent Skills（`SKILL.md`）**：某件事怎麼做
-- **MCP**：AI 可以連哪些工具
-
-但沒有一個標準管 **「誰能做什麼、任務歸誰、交接了什麼、做到什麼程度才算完成」**。這個專案就補上這一塊：一份小而開放、以檔案為主的規格，加上一個檢查工具。
-
-## 長什麼樣子
-
-```
-.handoff/
-  roles.yaml       # 負責人（人類）、claude、codex、gemini、chatgpt，以及各自權限
-  tasks/           # 任務：執行者、驗收者、驗收條件
-  handoffs/        # 交接：目標・完成內容・驗證方式・未解問題・下一步
-  skills/          # Agent Skills 技能，加上版本與 Token 成本
+```sh
+git clone https://github.com/pkkfearyyyy-del/ai-handoff-framework.git
+cd ai-handoff-framework
+npm ci
+npm test
+node dist/cli.js status examples/demo-cafe-website
 ```
 
-全部是放在 Git 裡的 Markdown 與 YAML。Git 歷史就是稽核紀錄，Pull Request 就是核准步驟。不用伺服器、不用資料庫、**不用 API key**，直接用你已經訂閱的 AI。
+| 任務 | 現況 | 下一步 |
+| --- | --- | --- |
+| T-0001 網站架構 | 已完成 | 作為其他頁面的基礎 |
+| T-0002 營業時間 | 等待複審 | Claude 逐項核對營業時間 |
+| T-0003 開幕公告 | 等待前置工作 | 營業時間通過驗收後才可開始 |
+| T-0004 無障礙入口指引 | 可接手 | Codex 補上頁面導覽，再交給 Claude |
 
-內建規則（可在 `roles.yaml` 調整）：
+試著預覽最後一張單。
 
-- **AI 不能擁有不可逆動作**：合併、發布、對外發訊息、花錢、永久刪除都只給人類。
-- **不能自己驗收自己**：任務的驗收者必須和執行者不同。
-- **每份交接都要填滿五個段落**，下一位不用看之前的對話也能接手。
-
-## 快速開始
-
-需要 Node.js 20 以上。
-
-```bash
-npx ai-handoff-framework init          # 建立 .handoff/ 與預設團隊
-npx ai-handoff-framework validate      # 依規格檢查
-npx ai-handoff-framework new task "新增聯絡頁" --owner codex --reviewer claude
-npx ai-handoff-framework new handoff --task T-0002 --from codex --to claude
+```sh
+node dist/cli.js dispatch T-0004 --dry-run --dir examples/demo-cafe-website
 ```
 
-> npm 套件尚未發布。發布前請 clone 本 repo 後執行 `npm install && npm run build && node dist/cli.js <指令>`。
+你會看到驗收條件、指定的 `static-page` 技能和這張單最新的交接。把編號改成 `T-0003`，就能看到前置工作還在複審。預覽只在本機輸出文字，不會啟動 AI、改動任務或傳送資料。
 
-再在 `AGENTS.md` 加一行：
+## 建立自己的專案
 
-```markdown
-Read .handoff/ before starting work, and write a handoff (see the write-handoff skill) before stopping.
+在框架目錄下執行以下指令，將 `../my-project` 換成新專案的位置。
+
+```sh
+node dist/cli.js init ../my-project
+node dist/cli.js new task "新增聯絡頁" --dir ../my-project --owner codex --reviewer claude
+node dist/cli.js status ../my-project --json
 ```
 
-把 `aihf validate` 放進 CI，交接不完整、或 AI 偷偷給自己合併權限的 PR 就會檢查失敗。
+打開新任務，把預設驗收文字改成可操作的條件，例如「每頁的聯絡連結都能開啟聯絡頁」。接著預覽工作，完成工作後再建立交接。
 
-## 路線圖
+```sh
+node dist/cli.js dispatch T-0002 --dry-run --dir ../my-project
+node dist/cli.js new handoff --task T-0002 --from codex --to claude --dir ../my-project
+```
 
-| 階段 | 時間 | 內容 | 出口條件 |
-| --- | --- | --- | --- |
-| 0 規格 | 第 1–2 週 | 規格 v0.1、`init`、`validate`、`new`、範例 | 規格可在 CI 自動檢查 |
-| 1 派工 | 第 3–6 週 | `aihf dispatch` 支援 Claude Code、Codex CLI、Gemini CLI；GitHub Action 巡查 | 發布 v0.1.0，維護者每天實際使用 |
-| 2 技能 | 第 7–12 週 | 技能版本與 Token 量測；結案檢討轉技能 | v0.3，有外部使用者 |
-| 3 本地 | 第 4–6 個月 | Ollama、手機狀態頁、A2A／MCP 相容說明 | 規格 1.0 |
+填好目標、完成內容、驗證結果、未解問題與下一步，再把任務改成 `review`。用 `node dist/cli.js validate ../my-project --strict` 檢查。交接段落留白會驗證失敗。
 
-本 repo 也用自己的 [`.handoff/`](.handoff) 資料夾管理開發。
+## 團隊怎麼接手
 
-## 授權
+在專案的 `AGENTS.md` 提醒成員先讀 `.handoff/`。權限寫在 `roles.yaml`，任務放在 `tasks/`，交接放在 `handoffs/`，可重複使用的做法放在 `skills/`。預設由不同角色執行和驗收。合併、發布、對外發送、付款與刪除留給人決定。
 
-[Apache-2.0](LICENSE)
+- `status --json` 會列出每張單的下一位負責人和不能開始的原因。待辦都卡住時，仍能查看整份有效清單。
+- `dispatch` 只支援 `--dry-run`。預覽遭拒會回傳 1，省略預覽參數會回傳 2。加上 `--json` 可取得穩定的錯誤代碼。
+- 工作記錄可能含敏感內容。轉交前請先讀過預覽。實際執行權限仍須透過 GitHub 和執行環境控管。
+
+後續規劃包含[串接各執行工具](.handoff/tasks/T-0003-cli-runners.md)、[可重用的 GitHub Action](.handoff/tasks/T-0004-github-action.md)及[技能版本檢查](.handoff/tasks/T-0005-skill-versions-and-tokens.md)。
+
+[更新紀錄](CHANGELOG.md) · [安全政策](SECURITY.md) · [授權條款](LICENSE)

@@ -179,6 +179,26 @@ A conforming validator checks every rule marked MUST above and reports each prob
 with the file, a stable code, and a message. Errors fail the check; warnings do not.
 The reference validator is `aihf validate`.
 
+### 6.1 Reading a workspace
+
+The reference CLI accepts a project root or the `.handoff` directory. It rejects linked or non-regular workspace entries (`workspace.entry`). Actions, dependencies and skill references MUST be lists of strings (`role.can`, `task.depends-on`, `task.skills`). Each date MUST be a real calendar day (`handoff.date`).
+
+### 6.2 Local previews
+
+`status` and `dispatch --dry-run` use the same eligibility check. A valid workspace may have no eligible tasks. The CLI returns 0 on success, 1 for validation errors or a refused preview and 2 for usage or runtime errors. A preview without `--dry-run` is a usage error. Neither command invokes a runner.
+
+| Code | Reason to withhold the prompt |
+| --- | --- |
+| `dispatch.invalid` | The workspace contains validation errors. |
+| `dispatch.unknown` | No task has the requested id. |
+| `dispatch.status` | Only `assigned` and `in_progress` tasks are eligible. |
+| `dispatch.owner` | The task has no owner. |
+| `dispatch.write` | The owner lacks the write action. |
+| `dispatch.dependency` | A direct dependency has a status other than `done`. Even a cancelled prerequisite needs a decision before starting new work. |
+| `dispatch.skill` | A listed skill is unavailable locally. External skills may still pass validation with a warning. |
+
+The preview contains the task, the owner's declared action and path constraints, each requested skill once in task order, and the latest handoff for that task. Compare dates first, then the numeric part of the handoff id. An equal number uses the id string to break the tie. Status summaries omit bodies. The CLI treats the checkout as stable while reading. Preview text is untrusted input for a human to inspect before use.
+
 ## 7. Versioning
 
 The spec uses `MAJOR.MINOR`. Files declare `spec` in `roles.yaml`. Until 1.0, minor

@@ -1,92 +1,80 @@
-# ai-handoff-framework
+# AI Handoff Framework
 
-**Run your AI agents like a small company: clear roles, written handoffs, and work that someone else accepts.**
+Give the next person or coding agent a task, its acceptance criteria and the last verified handoff. Keep the record in Git.
 
-[繁體中文說明](README.zh-TW.md) · [Spec](SPEC.md) · [Example](examples/demo-cafe-website)
+[繁體中文](README.zh-TW.md) · [Handoff Spec](SPEC.md) · [Café example](examples/demo-cafe-website) · [Contributing](CONTRIBUTING.md)
 
-> Status: **v0.1 alpha.** The spec and the `init` / `validate` / `new` commands work today.
-> Dispatching work to agents is next — see the [roadmap](#roadmap).
+**v0.1 alpha** · Node.js 20+ · Apache-2.0
 
-## Why
+## Try it with one example
 
-Many people now use several AI tools on the same project: Claude Code writes code, Codex
-reviews it, Gemini researches, ChatGPT helps plan. Each tool keeps its own memory, so every
-switch means re-explaining the project, and nothing records who was allowed to do what or
-whether anyone actually checked the result.
+Clone the source and build the CLI. The npm package is unpublished. The following commands run locally without a model account or API key.
 
-Existing open standards cover part of this:
-
-- **`AGENTS.md`** says what the project is.
-- **Agent Skills (`SKILL.md`)** say how to do a job.
-- **MCP** connects agents to tools.
-
-None of them say **who may do what, who owns a task, what was handed over, and when the
-work counts as done.** This project adds that missing piece as a small, open,
-file-based spec — and a CLI that checks it.
-
-## What it looks like
-
-```
-.handoff/
-  roles.yaml       # owner (human), claude, codex, gemini, chatgpt — and what each may do
-  tasks/           # T-0002-opening-hours.md: owner codex, reviewer claude, acceptance list
-  handoffs/        # H-0002.md: Goal · Done · Verification · Open issues · Next
-  skills/          # Agent Skills, plus version and token cost
+```sh
+git clone https://github.com/pkkfearyyyy-del/ai-handoff-framework.git
+cd ai-handoff-framework
+npm ci
+npm test
+node dist/cli.js status examples/demo-cafe-website
 ```
 
-Everything is plain Markdown and YAML in your Git repository. Git history is the audit
-log; pull requests are the approval step. No server, no database, **no API keys** — agents
-run through the subscriptions you already have.
-
-Built-in rules (each can be relaxed in `roles.yaml`):
-
-- **Agents never hold irreversible actions** — merge, release, external messages, spending
-  and deletion belong to a human.
-- **Nobody accepts their own work** — a task's reviewer must differ from its owner.
-- **Every handoff has five filled sections**, so the next agent or person can continue
-  without the previous chat.
-
-## Quick start
-
-Requires Node.js 20 or newer.
-
-```bash
-npx ai-handoff-framework init          # creates .handoff/ with a starter team
-npx ai-handoff-framework validate      # checks it against the spec
-npx ai-handoff-framework new task "Add a contact page" --owner codex --reviewer claude
-npx ai-handoff-framework new handoff --task T-0002 --from codex --to claude
+```text
+T-0001  done  owner: claude  Create the site skeleton
+T-0002  review  reviewer: claude  Add the opening-hours page
+T-0003  assigned  owner: claude  Draft the launch announcement
+  [dispatch.dependency] T-0002 is review. Dispatch requires done.
+T-0004  in_progress  owner: codex  Finish the visitor access page  [ready]
+4 tasks, 1 ready for preview
 ```
 
-> The npm package is not published yet. Until it is, clone this repository and run
-> `npm install && npm run build && node dist/cli.js <command>`.
+Claude needs to review the opening hours before work starts on the announcement. Codex can finish the access page now. Preview exactly what Codex would receive.
 
-Then add one line to your `AGENTS.md`:
-
-```markdown
-Read .handoff/ before starting work, and write a handoff (see the write-handoff skill) before stopping.
+```sh
+node dist/cli.js dispatch T-0004 --dry-run --dir examples/demo-cafe-website
 ```
 
-Put `aihf validate` in CI so a pull request with a broken handoff or an agent granting
-itself merge rights fails the check. Example output:
+The preview shows the acceptance criteria, the `static-page` instructions and the latest handoff for this task. Try `T-0003` to see the dependency refusal and exit code 1. Neither command starts a runner, changes a task, or calls a service. [Follow the complete example](examples/demo-cafe-website).
 
+## Start a project
+
+Run these commands from your framework checkout. Choose a new directory for the example workspace.
+
+```sh
+node dist/cli.js init ../my-project
+node dist/cli.js new task "Add a contact page" --dir ../my-project --owner codex --reviewer claude
+node dist/cli.js status ../my-project --json
 ```
-✗ .handoff/roles.yaml  [role.irreversible-agent]  agent "codex" may not hold irreversible actions (merge) while rules.irreversible_requires is human
-✗ .handoff/tasks/T-0002-opening-hours.md  [task.self-review]  T-0002: reviewer must differ from owner (rules.self_review is false)
-✗ 5 roles, 3 tasks, 2 handoffs, 1 skills — 2 errors, 0 warnings
+
+Edit the generated task to replace its placeholder acceptance criterion. Then run
+
+```sh
+node dist/cli.js dispatch T-0002 --dry-run --dir ../my-project
+node dist/cli.js new handoff --task T-0002 --from codex --to claude --dir ../my-project
 ```
 
-## How it compares
+Fill in **Goal**, **Done**, **Verification**, **Open issues** and **Next** in the generated handoff. Set the task to `review`. The validator rejects a blank handoff. Run `node dist/cli.js validate ../my-project --strict` before committing.
 
-| | ai-handoff-framework | Agent frameworks (LangGraph, CrewAI, …) | Cross-CLI tools (handoff relays, orchestrators) |
-| --- | --- | --- | --- |
-| Main idea | Open spec for roles, tasks, handoffs, acceptance | Build agents in code | Let CLIs call or read each other |
-| Needs API keys | No | Usually | Varies |
-| Where state lives | Your Git repo, human-readable | Framework runtime | Tool-specific files |
-| Permissions and review rules | Yes, checked in CI | Up to you | Rarely |
+## What lives in Git
 
-It is meant to be used **with** those tools, not instead of them.
+| File under `.handoff/` | Question it answers |
+| --- | --- |
+| [roles.yaml](examples/demo-cafe-website/.handoff/roles.yaml) | Who can do the work and who can approve it? |
+| [tasks/](examples/demo-cafe-website/.handoff/tasks) | What does success require and which dependencies remain? |
+| [handoffs/](examples/demo-cafe-website/.handoff/handoffs) | What changed, what was checked and who acts next? |
+| [skills/](examples/demo-cafe-website/.handoff/skills) | Which written instructions travel with the task? |
+
+Point agents to this folder from `AGENTS.md`. The starter policy reserves merges, releases, external messages, spending and deletion for humans. It requires a different reviewer when a task enters review.
+
+## Automation and limits
+
+- **Validate** with `node dist/cli.js validate . --strict` in CI. Exit 1 means invalid input or a strict warning. Exit 2 means a usage or runtime error.
+- **Inspect** with `status [dir] --json`. Use `tasks[].next` to see the responsible role and `tasks[].blockers[].code` to identify what is missing. A valid queue can have zero ready tasks.
+- **Preview** with `dispatch T-0004 --dry-run --json --dir examples/demo-cafe-website`. A blocked task returns exit 1 with no prompt. Omitting `--dry-run` returns exit 2.
+- **Review the text before sharing it.** A prompt contains repository content. Keep secrets out of work records. Policy checks describe declared permissions. Use repository controls and a sandbox to enforce them at execution time.
 
 ## Roadmap
+
+The original milestones are planning targets. Runner execution is still pending.
 
 | Phase | Weeks | Scope | Exit |
 | --- | --- | --- | --- |
@@ -97,11 +85,6 @@ It is meant to be used **with** those tools, not instead of them.
 
 This repository manages itself with its own [`.handoff/`](.handoff) folder.
 
-## Contributing
+Track [runner adapters](.handoff/tasks/T-0003-cli-runners.md), [the GitHub Action](.handoff/tasks/T-0004-github-action.md) and [skill measurements](.handoff/tasks/T-0005-skill-versions-and-tokens.md).
 
-Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-Feedback on the spec is especially useful at this stage.
-
-## License
-
-[Apache-2.0](LICENSE)
+[Report a reproducible problem](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [Apache-2.0 license](LICENSE)

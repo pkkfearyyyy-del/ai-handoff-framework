@@ -5,18 +5,21 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { init } from "./init.js";
 import { newHandoff, newTask } from "./new.js";
-import { validate } from "./validate.js";
+import { inspect, validate } from "./validate.js";
+import { preview, statusRows } from "./dispatch.js";
 
 const HELP = `aihf — AI Handoff Framework
 
 Usage:
   aihf init [dir]                         Create a starter .handoff/ folder
   aihf validate [dir] [--json] [--strict] Check .handoff/ against the spec
+  aihf status [dir] [--json]              List work, reviewers and blockers
+  aihf dispatch T-0001 --dry-run [--dir d] [--json]  Preview one task locally
   aihf new task "<title>" [--owner r] [--reviewer r] [--dir d]
   aihf new handoff --task T-0001 --from r --to r [--date YYYY-MM-DD] [--dir d]
   aihf --version
 
-Exit codes: 0 ok, 1 validation errors (or warnings with --strict), 2 usage error.
+Exit codes: 0 ok, 1 validation error or blocked preview (also warnings with --strict), 2 usage error.
 Spec: SPEC.md in https://github.com/pkkfearyyyy-del/ai-handoff-framework`;
 
 function version(): string {
@@ -36,6 +39,7 @@ function main(argv: string[]): number {
     options: {
       json: { type: "boolean" },
       strict: { type: "boolean" },
+      "dry-run": { type: "boolean" },
       owner: { type: "string" },
       reviewer: { type: "string" },
       task: { type: "string" },
@@ -58,7 +62,45 @@ function main(argv: string[]): number {
     return 0;
   }
 
+  if (values["dry-run"] && cmd !== "dispatch") fail("--dry-run is only supported by dispatch");
+
   switch (cmd) {
+    case "status": {
+      if (rest.length > 1 || (rest.length && values.dir)) fail("status accepts one directory");
+      const ws = inspect(resolve(rest[0] ?? values.dir ?? "."));
+      const tasks = statusRows(ws);
+      const ok = !ws.result.issues.some((i) => i.level === "error");
+      const ready = tasks.filter((t) => t.ready).length;
+      if (values.json) {
+        console.log(JSON.stringify({ ok, ready, tasks, issues: ws.result.issues }, null, 2));
+      } else if (!ok) {
+        console.error("Invalid workspace. Run aihf validate for details.");
+      } else {
+        for (const t of tasks) {
+          const info = t.status === "review" ? "reviewer" : "owner";
+          const actor = t.status === "review" ? t.reviewer : t.owner;
+          console.log(`${t.id}  ${t.status}  ${info}: ${actor ?? "-"}  ${t.title}${t.ready ? "  [ready]" : ""}`);
+          for (const b of t.blockers) {
+            if (b.code !== "dispatch.status") console.log(`  [${b.code}] ${b.message}`);
+          }
+        }
+        console.log(`${tasks.length} tasks, ${ready} ready for preview`);
+      }
+      return ok ? 0 : 1;
+    }
+    case "dispatch": {
+      if (!values["dry-run"]) fail("dispatch requires --dry-run. No runner was started.");
+      if (rest.length !== 1 || !/^T-\d+$/.test(rest[0])) fail("dispatch needs a task id such as T-0001");
+      const result = preview(inspect(resolve(values.dir ?? ".")), rest[0]);
+      if (values.json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else if (result.ok) {
+        console.log(result.prompt);
+      } else {
+        for (const b of result.blockers) console.error(`[${b.code}] ${b.message}`);
+      }
+      return result.ok ? 0 : 1;
+    }
     case "init": {
       const r = init(resolve(rest[0] ?? "."));
       console.log(r.message);
