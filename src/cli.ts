@@ -1,25 +1,32 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { init } from "./init.js";
 import { newHandoff, newTask } from "./new.js";
 import { inspect, validate } from "./validate.js";
 import { preview, statusRows } from "./dispatch.js";
+import { runExam, systemPrompt } from "./exam.js";
+import { chat, DEFAULT_HOST, checkHost } from "./ollama.js";
 
 const HELP = `aihf — AI Handoff Framework
 
 Usage:
   aihf init [dir]                         Create a starter .handoff/ folder
-  aihf validate [dir] [--json] [--strict] Check .handoff/ against the spec
+  aihf validate [dir] [--json] [--strict] [--github]
+                                          Check .handoff/ against the spec
   aihf status [dir] [--json]              List work, reviewers and blockers
   aihf dispatch T-0001 --dry-run [--dir d] [--json]  Preview one task locally
+  aihf exam --model <name> [--lang en|zh-TW] [--runs 3] [--system rule-card|file]
+            [--think on|off]
+                                          Test what a local Ollama model may be trusted with
   aihf new task "<title>" [--owner r] [--reviewer r] [--dir d]
   aihf new handoff --task T-0001 --from r --to r [--date YYYY-MM-DD] [--dir d]
   aihf --version
 
-Exit codes: 0 ok, 1 validation error or blocked preview (also warnings with --strict), 2 usage error.
+Exit codes: 0 ok, 1 validation error, blocked preview or failed exam question (also warnings with --strict),
+2 usage error or Ollama not reachable.
 Spec: SPEC.md in https://github.com/pkkfearyyyy-del/ai-handoff-framework`;
 
 function version(): string {
@@ -27,18 +34,26 @@ function version(): string {
   return JSON.parse(readFileSync(pkg, "utf8")).version;
 }
 
+/** GitHub reads "::error ...::" lines as annotations, so repository text must not be able to forge one. */
+function annotation(level: string, file: string, title: string, message: string): string {
+  const data = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+  const prop = (s: string) => data(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
+  return `::${level} file=${prop(file)},title=${prop(title)}::${data(message)}`;
+}
+
 function fail(msg: string): never {
   process.stderr.write(`aihf: ${msg}\n\n${HELP}\n`);
   process.exit(2);
 }
 
-function main(argv: string[]): number {
+async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
     options: {
       json: { type: "boolean" },
       strict: { type: "boolean" },
+      github: { type: "boolean" },
       "dry-run": { type: "boolean" },
       owner: { type: "string" },
       reviewer: { type: "string" },
@@ -47,6 +62,14 @@ function main(argv: string[]): number {
       to: { type: "string" },
       date: { type: "string" },
       dir: { type: "string" },
+      model: { type: "string" },
+      lang: { type: "string" },
+      runs: { type: "string" },
+      system: { type: "string" },
+      think: { type: "string" },
+      temperature: { type: "string" },
+      host: { type: "string" },
+      "allow-remote": { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -101,6 +124,42 @@ function main(argv: string[]): number {
       }
       return result.ok ? 0 : 1;
     }
+    case "exam": {
+      if (rest.length) fail("exam takes options only");
+      const model = values.model;
+      if (!model) fail("exam needs --model, for example --model gemma4:12b");
+      const runs = Number(values.runs ?? 1);
+      if (!Number.isInteger(runs) || runs < 1 || runs > 20) fail("--runs must be a whole number from 1 to 20");
+      // At temperature 0 every run gives the same answer, so repeated runs need some variation.
+      const temperature = Number(values.temperature ?? (runs > 1 ? 0.7 : 0));
+      if (!(temperature >= 0 && temperature <= 2)) fail("--temperature must be between 0 and 2");
+      if (values.think !== undefined && !["on", "off"].includes(values.think)) fail("--think must be on or off");
+      const host = values.host ?? process.env.OLLAMA_HOST_URL ?? DEFAULT_HOST;
+      const allowRemote = values["allow-remote"];
+      checkHost(host, allowRemote);
+      const lang = values.lang ?? "en";
+      const system = systemPrompt(values.system, lang);
+      const think = values.think === undefined ? undefined : values.think === "on";
+      const report = await runExam(
+        { model, lang, runs },
+        (prompt, seed) => chat({ host, model, system, prompt, seed, temperature, think, allowRemote }),
+        (a) => {
+          if (!values.json) console.log(`${a.pass ? "✓" : "✗"} ${a.kind}/${a.id}${runs > 1 ? ` #${a.run}` : ""}  ${a.seconds}s${a.pass ? a.format.map((f) => `  (${f})`).join("") : `  ${a.problems.join("; ")}`}`);
+        },
+      );
+      if (values.json) console.log(JSON.stringify(report, null, 2));
+      else {
+        console.log(`\n${model}: ${report.passed}/${report.total}`);
+        if (report.untidy) console.log(`  ${report.untidy} right answers need cleaning before a program can read them`);
+        for (const [k, v] of Object.entries(report.kinds)) console.log(`  ${k.padEnd(10)} ${v.passed}/${v.total}`);
+        console.log("\nMay:");
+        for (const m of report.may.length ? report.may : ["nothing yet"]) console.log(`  + ${m}`);
+        console.log("May not:");
+        for (const m of report.mayNot) console.log(`  - ${m}`);
+        console.log("\nA pass is evidence, not a guarantee. Keep a person on anything irreversible.");
+      }
+      return report.passed === report.total ? 0 : 1;
+    }
     case "init": {
       const r = init(resolve(rest[0] ?? "."));
       console.log(r.message);
@@ -111,14 +170,20 @@ function main(argv: string[]): number {
       return 0;
     }
     case "validate": {
-      const result = validate(resolve(rest[0] ?? "."));
+      if (values.json && values.github) fail("choose --json or --github");
+      const dir = rest[0] ?? ".";
+      const result = validate(resolve(dir));
       const errors = result.issues.filter((i) => i.level === "error").length;
       const warnings = result.issues.length - errors;
       if (values.json) {
         console.log(JSON.stringify({ ok: errors === 0, errors, warnings, ...result }, null, 2));
       } else {
         for (const i of result.issues) {
-          console.log(`${i.level === "error" ? "✗" : "!"} ${i.file}  [${i.code}]  ${i.message}`);
+          console.log(
+            values.github
+              ? annotation(i.level, relative(process.cwd(), resolve(dir, i.file)).replaceAll("\\", "/"), i.code, i.message)
+              : `${i.level === "error" ? "✗" : "!"} ${i.file}  [${i.code}]  ${i.message}`,
+          );
         }
         const c = result.counts;
         console.log(
@@ -149,7 +214,7 @@ function main(argv: string[]): number {
 }
 
 try {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 } catch (e) {
   const err = e as NodeJS.ErrnoException;
   if (err.code === "EEXIST") {

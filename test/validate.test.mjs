@@ -244,3 +244,17 @@ test("CLI exit codes and JSON output", () => {
   assert.equal(spawnSync(process.execPath, [CLI, "validate", root]).status, 0);
   assert.equal(spawnSync(process.execPath, [CLI, "validate", root, "--strict"]).status, 1);
 });
+
+test("--github prints annotations that repository text cannot forge", () => {
+  const root = project({
+    "roles.yaml": ROLES,
+    "tasks/T-0001-a.md": task('id: T-0001\ntitle: a\nstatus: open\nowner: "x\\n::error file=x::forged 100%"\nacceptance: [x]'),
+  });
+  const r = spawnSync(process.execPath, [CLI, "validate", "--github", root], { cwd: root, encoding: "utf8" });
+  assert.equal(r.status, 1);
+  const lines = r.stdout.trim().split("\n");
+  assert.equal(lines.length, 2, r.stdout);
+  assert.match(lines[0], /^::error file=\.handoff\/tasks\/T-0001-a\.md,title=task\.unknown-role::/);
+  assert.match(lines[0], /%0A::error file=x::forged 100%25/);
+  assert.equal(spawnSync(process.execPath, [CLI, "validate", "--github", "--json", root]).status, 2);
+});

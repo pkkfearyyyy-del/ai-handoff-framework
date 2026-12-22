@@ -27,6 +27,16 @@ jobs:
       - name: Validate the example
         run: node dist/cli.js validate examples/demo-cafe-website --strict
 
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the published action on the example
+        uses: ./
+        with:
+          directory: examples/demo-cafe-website
+          strict: "true"
+
   secrets:
     runs-on: ubuntu-latest
     steps:
