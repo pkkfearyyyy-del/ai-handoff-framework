@@ -9,6 +9,7 @@
   },
   "files": [
     "dist",
+    "exams",
     "templates",
     "SPEC.md",
     "README.md",

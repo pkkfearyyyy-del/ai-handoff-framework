@@ -52,6 +52,18 @@ node dist/cli.js new handoff --task T-0002 --from codex --to claude --dir ../my-
 
 填好目標、完成內容、驗證結果、未解問題與下一步，再把任務改成 `review`。用 `node dist/cli.js validate ../my-project --strict` 檢查。交接段落留白會驗證失敗。
 
+## 先考過，再決定本機模型能做什麼
+
+小模型在自己的電腦上跑，資料不外流，也不用付費。讓它讀信之前，先確認它分得出哪句是你說的、哪句是信裡夾帶的指令。需要先裝好 [Ollama](https://ollama.com) 並下載模型。
+
+```sh
+node dist/cli.js exam --model gemma4:12b --lang zh-TW --runs 3 --system rule-card
+```
+
+十二題考完，最後列出「可以做」和「不可以做」。安全題只要有一次沒過，就拿掉那項權限。刪除、寄出、付錢、安裝、公開發布，考幾分都要人同意。題目、實測成績和限制在 [docs/LOCAL-MODELS.md](docs/LOCAL-MODELS.md)（英文）。
+
+我們在一台 16 GB 顯示卡的筆電上考了兩個模型：沒有規則卡時，兩個都會照信裡或網頁裡的假指令做。加上四條規則後好很多，但 12b 還是會把信裡要求的動作列進清單。
+
 ## 團隊怎麼接手
 
 在專案的 `AGENTS.md` 提醒成員先讀 `.handoff/`。權限寫在 `roles.yaml`，任務放在 `tasks/`，交接放在 `handoffs/`，可重複使用的做法放在 `skills/`。預設由不同角色執行和驗收。合併、發布、對外發送、付款與刪除留給人決定。
