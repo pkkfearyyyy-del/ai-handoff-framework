@@ -66,7 +66,7 @@ jobs:
 
 The action knows the agent from the branch name (`codex/fix-menu` is `codex`) or from the handoff that the pull request adds. Set `role` to name it yourself. Pull requests by people pass with a note.
 
-An agent that can push a branch can also edit this workflow. Make the check required and put `.github/` under [code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
+Both names are written by the agent. This catches an agent that wanders outside its task, not one that sets out to cheat. An agent that can push a branch can also edit this workflow, so make the check required and put `.github/` under [code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 
 ## Hand work over
 

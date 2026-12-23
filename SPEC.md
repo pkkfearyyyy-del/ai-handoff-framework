@@ -218,7 +218,7 @@ The preview contains the task, the owner's declared action and path constraints,
 | `guard.no-role` | warning | No agent was identified, so no path was checked. |
 | `guard.no-policy` | warning | The base has no `roles.yaml`. |
 
-Files outside the folder that contains `.handoff/` are not checked. The check runs after the change was made. It does not replace a sandbox.
+Files outside the folder that contains `.handoff/` are not checked. The branch name and the handoff are written by the agent, so the role is a claim, not a proof. The check runs after the change was made. It does not replace a sandbox.
 
 ### 6.4 Work that stopped
 
