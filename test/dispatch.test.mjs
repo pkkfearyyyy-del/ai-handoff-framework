@@ -45,7 +45,7 @@ test("status lists work in task order, sends review to reviewer and never prints
 
 test("dry run includes only the requested task, its skill, constraints and latest handoff", () => {
   const root = fixture();
-  update(root, "roles.yaml", "runner: codex", 'runner: codex\n    write_paths: ["pages/**"]\n    deny_paths: ["private/**"]');
+  update(root, "roles.yaml", 'write_paths: ["site/**", ".handoff/tasks/**", ".handoff/handoffs/**"]', 'write_paths: ["pages/**"]\n    deny_paths: ["private/**"]');
   const before = inspect(root);
   const out = run(root, "dispatch", ready, "--dry-run", "--json");
   assert.equal(out.status, 0, out.stderr);

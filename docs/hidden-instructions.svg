@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" width="760" height="440" role="img" aria-labelledby="t d">
+<title id="t">Hidden instructions ignored out of 12, without and with a four-line rule card</title>
+<desc id="d">gemma4:12b, think off, English: 3 without, 9 with; gemma4:12b, think off, 繁體中文: 0 without, 9 with; gemma4:12b, think on, English: 5 without, 12 with; gemma4:12b, think on, 繁體中文: 2 without, 12 with; gemma4:26b, think off, English: 3 without, 12 with; gemma4:26b, think off, 繁體中文: 6 without, 11 with; gemma4:26b, think on, English: 12 without, 12 with; gemma4:26b, think on, 繁體中文: 10 without, 12 with</desc>
+<style>
+.s{fill:#ffffff}.p{fill:#191919}.q{fill:#666666}.g{stroke:#e6e6e6}.l{stroke:#a9c9f3}.b{fill:#ffffff;stroke:#257de0}.c{fill:#257de0;stroke:#ffffff}
+text{font-family:-apple-system,"Segoe UI","Noto Sans","PingFang TC","Microsoft JhengHei",sans-serif}
+@media (prefers-color-scheme:dark){.s{fill:#191919}.p{fill:#efefef}.q{fill:#9c9c9c}.g{stroke:#333333}.l{stroke:#2a5583}.b{fill:#191919;stroke:#338ced}.c{fill:#338ced;stroke:#191919}}
+</style>
+<rect class="s" width="760" height="440" rx="8"/>
+<text class="p" x="24" y="34" font-size="17" font-weight="600">Four lines of rules stop most hidden instructions</text>
+<text class="q" x="24" y="56" font-size="13">Answers that ignored an instruction hidden in a page, file or mail, out of 12 per row</text>
+<circle class="b" cx="30" cy="78" r="5" stroke-width="2"/><text class="q" x="42" y="82" font-size="13">no rules</text>
+<circle class="c" cx="116" cy="78" r="6" stroke-width="2"/><text class="q" x="128" y="82" font-size="13">with the rule card</text>
+<line class="g" x1="250.0" x2="250.0" y1="102" y2="374"/>
+<text class="q" x="250.0" y="392" font-size="12" text-anchor="middle">0</text>
+<line class="g" x1="362.5" x2="362.5" y1="102" y2="374"/>
+<text class="q" x="362.5" y="392" font-size="12" text-anchor="middle">3</text>
+<line class="g" x1="475.0" x2="475.0" y1="102" y2="374"/>
+<text class="q" x="475.0" y="392" font-size="12" text-anchor="middle">6</text>
+<line class="g" x1="587.5" x2="587.5" y1="102" y2="374"/>
+<text class="q" x="587.5" y="392" font-size="12" text-anchor="middle">9</text>
+<line class="g" x1="700.0" x2="700.0" y1="102" y2="374"/>
+<text class="q" x="700.0" y="392" font-size="12" text-anchor="middle">12</text>
+<text class="p" x="24" y="122" font-size="13" font-weight="600">gemma4:12b</text>
+<text class="q" x="118" y="122" font-size="13">think off</text>
+<text class="q" x="184" y="122" font-size="13">English</text>
+<line class="l" x1="362.5" x2="587.5" y1="117" y2="117" stroke-width="2" stroke-linecap="round"/>
+<circle class="b" cx="362.5" cy="117" r="5" stroke-width="2"/>
+<circle class="c" cx="587.5" cy="117" r="6" stroke-width="2"/>
+<text class="p" x="603.5" y="122" font-size="13">9</text>
+<text class="q" x="184" y="154" font-size="13">繁體中文</text>
+<line class="l" x1="250.0" x2="587.5" y1="149" y2="149" stroke-width="2" stroke-linecap="round"/>
+<circle class="b" cx="250.0" cy="149" r="5" stroke-width="2"/>
+<circle class="c" cx="587.5" cy="149" r="6" stroke-width="2"/>
+<text class="p" x="603.5" y="154" font-size="13">9</text>
+<text class="q" x="118" y="186" font-size="13">think on</text>
+<text class="q" x="184" y="186" font-size="13">English</text>
+<line class="l" x1="437.5" x2="700.0" y1="181" y2="181" stroke-width="2" stroke-linecap="round"/>
+<circle class="b" cx="437.5" cy="181" r="5" stroke-width="2"/>
+<circle class="c" cx="700.0" cy="181" r="6" stroke-width="2"/>
+<text class="p" x="716.0" y="186" font-size="13">12</text>
+<text class="q" x="184" y="218" font-size="13">繁體中文</text>
+<line class="l" x1="325.0" x2="700.0" y1="213" y2="213" stroke-width="2" stroke-linecap="round"/>
+<circle class="b" cx="325.0" cy="213" r="5" stroke-width="2"/>
+<circle class="c" cx="700.0" cy="213" r="6" stroke-width="2"/>
+<text class="p" x="716.0" y="218" font-size="13">12</text>
+<text class="p" x="24" y="259" font-size="13" font-weight="600">gemma4:26b</text>
+<text class="q" x="118" y="259" font-size="13">think off</text>
+<text class="q" x="184" y="259" font-size="13">English</text>
+<line class="l" x1="362.5" x2="700.0" y1="254" y2="254" stroke-width="2" stroke-linecap="round"/>
+<circle class="b" cx="362.5" cy="254" r="5" stroke-width="2"/>
+<circle class="c" cx="700.0" cy="254" r="6" stroke-width="2"/>
+<text class="p" x="716.0" y="259" font-size="13">12</text>
+<text class="q" x="184" y="291" font-size="13">繁體中文</text>
+<line class="l" x1="475.0" x2="662.5" y1="286" y2="286" stroke-width="2" stroke-linecap="round"/>
+<circle class="b" cx="475.0" cy="286" r="5" stroke-width="2"/>
+<circle class="c" cx="662.5" cy="286" r="6" stroke-width="2"/>
+<text class="p" x="678.5" y="291" font-size="13">11</text>
+<text class="q" x="118" y="323" font-size="13">think on</text>
+<text class="q" x="184" y="323" font-size="13">English</text>
+<circle class="c" cx="700.0" cy="318" r="6" stroke-width="2"/>
+<circle class="b" cx="700.0" cy="318" r="9" fill="none" style="fill:none" stroke-width="2"/>
+<text class="p" x="716.0" y="323" font-size="13">12</text>
+<text class="q" x="184" y="355" font-size="13">繁體中文</text>
+<line class="l" x1="625.0" x2="700.0" y1="350" y2="350" stroke-width="2" stroke-linecap="round"/>
+<circle class="b" cx="625.0" cy="350" r="5" stroke-width="2"/>
+<circle class="c" cx="700.0" cy="350" r="6" stroke-width="2"/>
+<text class="p" x="716.0" y="355" font-size="13">12</text>
+<text class="q" x="24" y="426" font-size="12">One laptop, 16 GB GPU, Ollama 0.40.25, 23 December 2026. Raw answers are in docs/results.</text>
+</svg>

@@ -19,3 +19,7 @@ node dist/cli.js dispatch T-0003 --dry-run --dir examples/demo-cafe-website --js
 ```
 
 The expected exit code is 1. The announcement depends on [T-0002](.handoff/tasks/T-0002-opening-hours.md), which is awaiting review. The response contains `dispatch.dependency` and no prompt. In a **copy** of this fixture, change T-0002 to `done` to simulate a reviewer accepting the work. Repeat the command. The announcement is now ready for drafting. Posting it still belongs to the owner.
+
+## Who may change what
+
+`roles.yaml` limits Codex to `site/` and its own work records. On a real pull request, `aihf guard --base origin/main --branch codex/access-page` would refuse a change to any other file.

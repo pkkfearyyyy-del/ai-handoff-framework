@@ -1,5 +1,5 @@
 name: Validate AI handoffs
-description: Check a repository's .handoff/ folder and show each problem on the pull request.
+description: Check a repository's .handoff/ folder and what an agent's branch changed, and show each problem on the pull request.
 branding:
   icon: check-square
   color: green
@@ -8,14 +8,20 @@ inputs:
     description: Folder that contains .handoff/
     default: "."
   strict:
-    description: Treat warnings as failures
+    description: Treat validation warnings as failures
     default: "false"
+  base:
+    description: Base ref such as origin/main. When set, the files a pull request changed are compared with its agent's write_paths and deny_paths. Needs a checkout with fetch-depth 0.
+    default: ""
+  role:
+    description: Role to check against. Empty uses the branch name (codex/fix-menu is codex) or the author of a new handoff.
+    default: ""
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
-        node-version: 22
+        node-version: 24
     - name: Build the validator
       shell: bash
       working-directory: ${{ github.action_path }}
@@ -29,4 +35,18 @@ runs:
       run: |
         args=(validate --github)
         [ "$STRICT" = "true" ] && args+=(--strict)
+        node "$AIHF" "${args[@]}" -- "$DIRECTORY"
+    - name: Guard
+      if: inputs.base != ''
+      shell: bash
+      env:
+        AIHF: ${{ github.action_path }}/dist/cli.js
+        DIRECTORY: ${{ inputs.directory }}
+        BASE: ${{ inputs.base }}
+        ROLE: ${{ inputs.role }}
+        BRANCH: ${{ github.head_ref }}
+      run: |
+        args=(guard --github "--base=$BASE")
+        [ -n "$ROLE" ] && args+=("--role=$ROLE")
+        [ -n "$BRANCH" ] && args+=("--branch=$BRANCH")
         node "$AIHF" "${args[@]}" -- "$DIRECTORY"

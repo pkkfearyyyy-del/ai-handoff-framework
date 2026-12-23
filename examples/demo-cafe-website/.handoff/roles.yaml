@@ -17,6 +17,7 @@ roles:
     runner: codex
     title: Implementer and reviewer
     can: [read, write, open_pr, review]
+    write_paths: ["site/**", ".handoff/tasks/**", ".handoff/handoffs/**"]
   - id: gemini
     kind: agent
     runner: gemini-cli

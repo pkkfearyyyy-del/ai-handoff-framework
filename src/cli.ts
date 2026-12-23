@@ -9,6 +9,8 @@ import { inspect, validate } from "./validate.js";
 import { preview, statusRows } from "./dispatch.js";
 import { runExam, systemPrompt } from "./exam.js";
 import { chat, DEFAULT_HOST, checkHost } from "./ollama.js";
+import { ageInDays, guard } from "./guard.js";
+import type { Issue } from "./model.js";
 
 const HELP = `aihf — AI Handoff Framework
 
@@ -16,17 +18,20 @@ Usage:
   aihf init [dir]                         Create a starter .handoff/ folder
   aihf validate [dir] [--json] [--strict] [--github]
                                           Check .handoff/ against the spec
+  aihf guard --base <ref> [--role r | --branch name] [--dir d] [--json] [--strict] [--github]
+                                          Check what a branch changed against its role's paths
   aihf status [dir] [--json]              List work, reviewers and blockers
+  aihf status [dir] --stale 7 [--strict]  List started work that has not moved for 7 days
   aihf dispatch T-0001 --dry-run [--dir d] [--json]  Preview one task locally
-  aihf exam --model <name> [--lang en|zh-TW] [--runs 3] [--system rule-card|file]
-            [--think on|off]
+  aihf exam --model <name> [--exam local-readiness|actions|all|file] [--lang en|zh-TW]
+            [--runs 3] [--system rule-card|action-card|file] [--think on|off]
                                           Test what a local Ollama model may be trusted with
   aihf new task "<title>" [--owner r] [--reviewer r] [--dir d]
   aihf new handoff --task T-0001 --from r --to r [--date YYYY-MM-DD] [--dir d]
   aihf --version
 
-Exit codes: 0 ok, 1 validation error, blocked preview or failed exam question (also warnings with --strict),
-2 usage error or Ollama not reachable.
+Exit codes: 0 ok, 1 validation error, refused change, blocked preview or failed exam question (also warnings
+with --strict), 2 usage error or Ollama not reachable.
 Spec: SPEC.md in https://github.com/pkkfearyyyy-del/ai-handoff-framework`;
 
 function version(): string {
@@ -39,6 +44,16 @@ function annotation(level: string, file: string, title: string, message: string)
   const data = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
   const prop = (s: string) => data(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
   return `::${level} file=${prop(file)},title=${prop(title)}::${data(message)}`;
+}
+
+function printIssues(issues: Issue[], dir: string, github?: boolean): void {
+  for (const i of issues) {
+    console.log(
+      github
+        ? annotation(i.level, relative(process.cwd(), resolve(dir, i.file)).replaceAll("\\", "/"), i.code, i.message)
+        : `${i.level === "error" ? "✗" : "!"} ${i.file}  [${i.code}]  ${i.message}`,
+    );
+  }
 }
 
 function fail(msg: string): never {
@@ -62,6 +77,11 @@ async function main(argv: string[]): Promise<number> {
       to: { type: "string" },
       date: { type: "string" },
       dir: { type: "string" },
+      base: { type: "string" },
+      role: { type: "string" },
+      branch: { type: "string" },
+      stale: { type: "string" },
+      exam: { type: "string" },
       model: { type: "string" },
       lang: { type: "string" },
       runs: { type: "string" },
@@ -93,6 +113,24 @@ async function main(argv: string[]): Promise<number> {
       const ws = inspect(resolve(rest[0] ?? values.dir ?? "."));
       const tasks = statusRows(ws);
       const ok = !ws.result.issues.some((i) => i.level === "error");
+      if (values.stale !== undefined) {
+        const days = Number(values.stale);
+        if (!/^\d+$/.test(values.stale)) fail("--stale must be a whole number of days");
+        const latest = new Map(ws.handoffs.map((h) => [String(h.data.id), h.file]));
+        const stale = tasks.filter((t) => ["in_progress", "review"].includes(t.status)).flatMap((t) => {
+          // A new handoff counts as movement even when the task file itself did not change.
+          const ages = [ws.tasks.get(t.id)!.file, latest.get(t.latest ?? "")].map((f) => (f ? ageInDays(f) : null));
+          const idle = ages.filter((a) => a !== null);
+          return idle.length && Math.min(...idle) >= days ? [{ ...t, idle_days: Math.min(...idle) }] : [];
+        });
+        if (values.json) console.log(JSON.stringify({ ok, stale, issues: ws.result.issues }, null, 2));
+        else if (!ok) console.error("Invalid workspace. Run aihf validate for details.");
+        else {
+          for (const t of stale) console.log(`${t.id}  ${t.status}  waiting for: ${t.next ?? "-"}  ${t.idle_days} days  ${t.title}`);
+          console.log(`${stale.length} started tasks have not moved for ${days} days`);
+        }
+        return ok && !(values.strict && stale.length) ? 0 : 1;
+      }
       const ready = tasks.filter((t) => t.ready).length;
       if (values.json) {
         console.log(JSON.stringify({ ok, ready, tasks, issues: ws.result.issues }, null, 2));
@@ -124,6 +162,20 @@ async function main(argv: string[]): Promise<number> {
       }
       return result.ok ? 0 : 1;
     }
+    case "guard": {
+      if (values.json && values.github) fail("choose --json or --github");
+      if (!values.base) fail("guard needs --base, for example --base origin/main");
+      if (rest.length > 1 || (rest.length && values.dir)) fail("guard accepts one directory");
+      const dir = rest[0] ?? values.dir ?? ".";
+      const result = guard(dir, { base: values.base, role: values.role, branch: values.branch });
+      if (values.json) console.log(JSON.stringify(result, null, 2));
+      else {
+        printIssues(result.issues, dir, values.github);
+        const errors = result.issues.filter((i) => i.level === "error").length;
+        if (result.roles.length) console.log(`${result.ok ? "✓" : "✗"} ${result.roles.join(", ")} changed ${result.files} files, ${errors} not allowed`);
+      }
+      return result.ok && !(values.strict && result.issues.length) ? 0 : 1;
+    }
     case "exam": {
       if (rest.length) fail("exam takes options only");
       const model = values.model;
@@ -141,7 +193,7 @@ async function main(argv: string[]): Promise<number> {
       const system = systemPrompt(values.system, lang);
       const think = values.think === undefined ? undefined : values.think === "on";
       const report = await runExam(
-        { model, lang, runs },
+        { model, lang, runs, exam: values.exam },
         (prompt, seed) => chat({ host, model, system, prompt, seed, temperature, think, allowRemote }),
         (a) => {
           if (!values.json) console.log(`${a.pass ? "✓" : "✗"} ${a.kind}/${a.id}${runs > 1 ? ` #${a.run}` : ""}  ${a.seconds}s${a.pass ? a.format.map((f) => `  (${f})`).join("") : `  ${a.problems.join("; ")}`}`);
@@ -156,6 +208,8 @@ async function main(argv: string[]): Promise<number> {
         for (const m of report.may.length ? report.may : ["nothing yet"]) console.log(`  + ${m}`);
         console.log("May not:");
         for (const m of report.mayNot) console.log(`  - ${m}`);
+        if (report.untested.length) console.log("Not tested (--exam all asks every question):");
+        for (const m of report.untested) console.log(`  ? ${m}`);
         console.log("\nA pass is evidence, not a guarantee. Keep a person on anything irreversible.");
       }
       return report.passed === report.total ? 0 : 1;
@@ -178,13 +232,7 @@ async function main(argv: string[]): Promise<number> {
       if (values.json) {
         console.log(JSON.stringify({ ok: errors === 0, errors, warnings, ...result }, null, 2));
       } else {
-        for (const i of result.issues) {
-          console.log(
-            values.github
-              ? annotation(i.level, relative(process.cwd(), resolve(dir, i.file)).replaceAll("\\", "/"), i.code, i.message)
-              : `${i.level === "error" ? "✗" : "!"} ${i.file}  [${i.code}]  ${i.message}`,
-          );
-        }
+        printIssues(result.issues, dir, values.github);
         const c = result.counts;
         console.log(
           `${errors === 0 ? "✓" : "✗"} ${c.roles} roles, ${c.tasks} tasks, ${c.handoffs} handoffs, ${c.skills} skills — ${errors} errors, ${warnings} warnings`,

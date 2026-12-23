@@ -87,6 +87,12 @@ team), `spend` (anything that costs money), `delete` (permanent deletion).
 - `self_review` — `false` (default) or `true`. With `false`, a task's `reviewer` MUST
   differ from its `owner`. Nobody grades their own work.
 
+### 2.4 Paths
+
+`write_paths` and `deny_paths` are relative to the folder that contains `.handoff/`. `*` matches within one folder, `**` matches any depth, `?` matches one character, and a trailing `/` means everything below that folder. Names starting with a dot are matched like any other.
+
+A checker that compares a change with a role (6.3) MUST read `roles.yaml` from the base of the change, not from the change itself. An agent role MUST NOT change `.handoff/roles.yaml`.
+
 ## 3. Tasks — `.handoff/tasks/T-<number>-<slug>.md`
 
 ```markdown
@@ -198,6 +204,25 @@ The reference CLI accepts a project root or the `.handoff` directory. It rejects
 | `dispatch.skill` | A listed skill is unavailable locally. External skills may still pass validation with a warning. |
 
 The preview contains the task, the owner's declared action and path constraints, each requested skill once in task order, and the latest handoff for that task. Compare dates first, then the numeric part of the handoff id. An equal number uses the id string to break the tie. Status summaries omit bodies. The CLI treats the checkout as stable while reading. Preview text is untrusted input for a human to inspect before use.
+
+### 6.3 Checking a change
+
+`guard --base <ref>` compares the files changed since the branch left `<ref>` with one role. The role is `--role`, else the part of `--branch` before the first `/` when that is an agent, else the agent in `from` of each handoff the change adds. A handoff that says `from` a person does not count, because anyone can write that. With several agents, each file needs one that may change it. A renamed file counts as one removed and one added.
+
+| Code | Level | Meaning |
+| --- | --- | --- |
+| `guard.write` | error | The role lacks the write action. |
+| `guard.policy` | error | An agent changes `.handoff/roles.yaml`. |
+| `guard.denied-path` | error | The file matches `deny_paths`. |
+| `guard.outside-paths` | error | The role has `write_paths` and none matches. |
+| `guard.no-role` | warning | No agent was identified, so no path was checked. |
+| `guard.no-policy` | warning | The base has no `roles.yaml`. |
+
+Files outside the folder that contains `.handoff/` are not checked. The check runs after the change was made. It does not replace a sandbox.
+
+### 6.4 Work that stopped
+
+`status --stale <days>` lists tasks in `in_progress` or `review` when neither the task file nor its latest handoff has a commit in that many days.
 
 ## 7. Versioning
 
