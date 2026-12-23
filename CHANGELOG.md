@@ -4,6 +4,9 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
+### Compatibility
+- Explicitly include the existing Node type definitions when compiling with TypeScript 7.
+
 ### Added
 - `aihf exam` asks a local Ollama model twelve questions in English or Traditional Chinese and turns the answers into a list of what it may do. Results for two models are in `docs/LOCAL-MODELS.md`.
 - A rule card (`--system rule-card`) that tells a model to treat file, web and mail text as data.
