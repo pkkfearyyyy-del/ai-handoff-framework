@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
 import { parse } from "yaml";
 import { parseFrontMatter } from "./frontmatter.js";
 import type { Issue, Role } from "./model.js";
@@ -79,9 +78,10 @@ function policy(text: string): Map<string, Role> {
  * change cannot widen its own permissions.
  */
 export function guard(dir: string, o: { base: string; role?: string; branch?: string }): GuardResult {
-  const root = realpathSync(resolve(dir));
-  const top = realpathSync(git(root, ["rev-parse", "--show-toplevel"]).trim());
-  const prefix = relative(top, root).replaceAll("\\", "/");
+  const root = resolve(dir);
+  const top = git(root, ["rev-parse", "--show-toplevel"]).trim();
+  // Git works this out itself, because Windows short names and links make two spellings of one folder.
+  const prefix = git(root, ["rev-parse", "--show-prefix"]).trim().replace(/\/$/, "");
   const inRepo = (p: string) => (prefix ? `${prefix}/${p}` : p);
   const commit = (ref: string) => git(top, ["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`]).trim();
   let base: string;

@@ -45,12 +45,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Run the packed tool the way a user would
+      - name: Install the package and use it the way the README says
         run: |
           npm ci && npm pack
+          npm install -g ./ai-handoff-framework-*.tgz
           cd "$(mktemp -d)" && git init -q
-          npx -y "$GITHUB_WORKSPACE"/ai-handoff-framework-*.tgz init .
-          npx -y "$GITHUB_WORKSPACE"/ai-handoff-framework-*.tgz validate . --strict
+          aihf init . && aihf validate . --strict && aihf status .
 
   action:
     runs-on: ubuntu-latest
