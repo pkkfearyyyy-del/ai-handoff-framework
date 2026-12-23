@@ -2,13 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { validate } from "../dist/validate.js";
 import { init } from "../dist/init.js";
 import { newTask, newHandoff, slugify } from "../dist/new.js";
 
-const CLI = new URL("../dist/cli.js", import.meta.url).pathname;
+const CLI = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 const tmp = () => mkdtempSync(join(tmpdir(), "aihf-"));
 const codes = (r) => r.issues.map((i) => i.code).sort();
 
@@ -45,10 +46,10 @@ test("starter template and demo example are valid", () => {
   const root = tmp();
   assert.equal(init(root).created, true);
   assert.deepEqual(validate(root).issues, []);
-  const demo = new URL("../examples/demo-cafe-website", import.meta.url).pathname;
+  const demo = fileURLToPath(new URL("../examples/demo-cafe-website", import.meta.url));
   const r = validate(demo);
   assert.deepEqual(r.issues, []);
-  assert.deepEqual(r.counts, { roles: 5, tasks: 3, handoffs: 2, skills: 1 });
+  assert.deepEqual(r.counts, { roles: 5, tasks: 4, handoffs: 3, skills: 1 });
 });
 
 test("init never overwrites", () => {
@@ -232,14 +233,28 @@ test("slugify", () => {
 
 test("CLI exit codes and JSON output", () => {
   const root = tmp();
-  assert.equal(spawnSync("node", [CLI, "validate", root]).status, 1);
-  execFileSync("node", [CLI, "init", root]);
-  const out = JSON.parse(execFileSync("node", [CLI, "validate", root, "--json"], { encoding: "utf8" }));
+  assert.equal(spawnSync(process.execPath, [CLI, "validate", root]).status, 1);
+  execFileSync(process.execPath, [CLI, "init", root]);
+  const out = JSON.parse(execFileSync(process.execPath, [CLI, "validate", root, "--json"], { encoding: "utf8" }));
   assert.equal(out.ok, true);
-  assert.equal(spawnSync("node", [CLI, "bogus"]).status, 2);
-  assert.equal(spawnSync("node", [CLI, "new", "handoff", "--dir", root]).status, 2);
+  assert.equal(spawnSync(process.execPath, [CLI, "bogus"]).status, 2);
+  assert.equal(spawnSync(process.execPath, [CLI, "new", "handoff", "--dir", root]).status, 2);
   const roles = join(root, ".handoff", "roles.yaml");
   writeFileSync(roles, readFileSync(roles, "utf8").replace('spec: "0.1"\n', ""));
-  assert.equal(spawnSync("node", [CLI, "validate", root]).status, 0);
-  assert.equal(spawnSync("node", [CLI, "validate", root, "--strict"]).status, 1);
+  assert.equal(spawnSync(process.execPath, [CLI, "validate", root]).status, 0);
+  assert.equal(spawnSync(process.execPath, [CLI, "validate", root, "--strict"]).status, 1);
+});
+
+test("--github prints annotations that repository text cannot forge", () => {
+  const root = project({
+    "roles.yaml": ROLES,
+    "tasks/T-0001-a.md": task('id: T-0001\ntitle: a\nstatus: open\nowner: "x\\n::error file=x::forged 100%"\nacceptance: [x]'),
+  });
+  const r = spawnSync(process.execPath, [CLI, "validate", "--github", root], { cwd: root, encoding: "utf8" });
+  assert.equal(r.status, 1);
+  const lines = r.stdout.trim().split("\n");
+  assert.equal(lines.length, 2, r.stdout);
+  assert.match(lines[0], /^::error file=\.handoff\/tasks\/T-0001-a\.md,title=task\.unknown-role::/);
+  assert.match(lines[0], /%0A::error file=x::forged 100%25/);
+  assert.equal(spawnSync(process.execPath, [CLI, "validate", "--github", "--json", root]).status, 2);
 });

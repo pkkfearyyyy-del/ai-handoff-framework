@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [20, 22]
+        node: [20, 22, 24]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -27,12 +27,53 @@ jobs:
       - name: Validate the example
         run: node dist/cli.js validate examples/demo-cafe-website --strict
 
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install the package and use it the way the README says
+        run: |
+          npm ci && npm pack
+          npm install -g ./ai-handoff-framework-*.tgz
+          cd "$(mktemp -d)" && git init -q
+          aihf init . && aihf validate . --strict && aihf status .
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Run the action on the example
+        uses: ./
+        with:
+          directory: examples/demo-cafe-website
+          strict: "true"
+      - name: Run the action on this repository, including who may change what
+        uses: ./
+        with:
+          base: ${{ github.base_ref && format('origin/{0}', github.base_ref) }}
+
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

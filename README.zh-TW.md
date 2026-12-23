@@ -1,73 +1,119 @@
-# ai-handoff-framework
+# AI Handoff Framework
 
-**讓你的多個 AI 像一間小公司一樣運作：角色清楚、交接有紀錄、成果由別人驗收。**
+讓 Claude、Codex、Gemini 和本機模型一起做同一個專案，不用猜誰能做什麼。角色、任務、交接都是 Git 裡的一般檔案，每個 PR 都會照著檢查。
 
-[English](README.md) · [規格（中文說明）](docs/SPEC.zh-TW.md) · [範例](examples/demo-cafe-website)
+[English](README.md) · [中文規格](docs/SPEC.zh-TW.md) · [咖啡店範例](examples/demo-cafe-website) · [本機模型實測](docs/LOCAL-MODELS.md) · [參與開發](CONTRIBUTING.md)
 
-> 狀態：**v0.1 alpha**。規格與 `init`、`validate`、`new` 指令已可使用；自動派工是下一階段。
+Node.js 20 以上 · Apache-2.0 · 不用帳號、API 金鑰或伺服器
 
-## 為什麼要做這個
+## 它會抓到什麼
 
-現在很多人同一個專案會用好幾個 AI：Claude Code 寫程式、Codex 審查、Gemini 查資料、ChatGPT 幫忙規劃。但每個 AI 各記各的，換手就要重講一次專案；也沒有地方記錄誰被允許做什麼、成果到底有沒有人檢查過。
+你請 Codex 修一個頁面，它的 PR 卻順手改了部署流程。
 
-現有開放標準各管一塊：
-
-- **`AGENTS.md`**：這個專案是什麼
-- **Agent Skills（`SKILL.md`）**：某件事怎麼做
-- **MCP**：AI 可以連哪些工具
-
-但沒有一個標準管 **「誰能做什麼、任務歸誰、交接了什麼、做到什麼程度才算完成」**。這個專案就補上這一塊：一份小而開放、以檔案為主的規格，加上一個檢查工具。
-
-## 長什麼樣子
-
-```
-.handoff/
-  roles.yaml       # 負責人（人類）、claude、codex、gemini、chatgpt，以及各自權限
-  tasks/           # 任務：執行者、驗收者、驗收條件
-  handoffs/        # 交接：目標・完成內容・驗證方式・未解問題・下一步
-  skills/          # Agent Skills 技能，加上版本與 Token 成本
+```yaml
+# main 分支上的 .handoff/roles.yaml
+- id: codex
+  kind: agent
+  runner: codex
+  can: [read, write, open_pr]
+  write_paths: ["site/**", ".handoff/**"]
 ```
 
-全部是放在 Git 裡的 Markdown 與 YAML。Git 歷史就是稽核紀錄，Pull Request 就是核准步驟。不用伺服器、不用資料庫、**不用 API key**，直接用你已經訂閱的 AI。
-
-內建規則（可在 `roles.yaml` 調整）：
-
-- **AI 不能擁有不可逆動作**：合併、發布、對外發訊息、花錢、永久刪除都只給人類。
-- **不能自己驗收自己**：任務的驗收者必須和執行者不同。
-- **每份交接都要填滿五個段落**，下一位不用看之前的對話也能接手。
-
-## 快速開始
-
-需要 Node.js 20 以上。
-
-```bash
-npx ai-handoff-framework init          # 建立 .handoff/ 與預設團隊
-npx ai-handoff-framework validate      # 依規格檢查
-npx ai-handoff-framework new task "新增聯絡頁" --owner codex --reviewer claude
-npx ai-handoff-framework new handoff --task T-0002 --from codex --to claude
+```text
+$ aihf guard --base origin/main --branch codex/fix-menu
+✗ .github/workflows/deploy.yml  [guard.outside-paths]  codex may only change site/**, .handoff/**
+✗ codex changed 2 files, 1 not allowed
 ```
 
-> npm 套件尚未發布。發布前請 clone 本 repo 後執行 `npm install && npm run build && node dist/cli.js <指令>`。
+規則讀的是主分支那一份，所以 PR 沒辦法幫自己放寬權限。同一個檢查也能當 GitHub Action 用，問題會直接標在 PR 的檔案上。
 
-再在 `AGENTS.md` 加一行：
+## 加進現有的專案
 
-```markdown
-Read .handoff/ before starting work, and write a handoff (see the write-handoff skill) before stopping.
+```sh
+npx github:pkkfearyyyy-del/ai-handoff-framework init
+npx github:pkkfearyyyy-del/ai-handoff-framework status
 ```
 
-把 `aihf validate` 放進 CI，交接不完整、或 AI 偷偷給自己合併權限的 PR 就會檢查失敗。
+`init` 只會多一個 `.handoff/` 資料夾。把 `.handoff/roles.yaml` 改成你實際在用的 AI，再到 `AGENTS.md` 加一行：
 
-## 路線圖
+> 開工前先讀 `.handoff/`，停下來之前寫一份交接。
 
-| 階段 | 時間 | 內容 | 出口條件 |
-| --- | --- | --- | --- |
-| 0 規格 | 第 1–2 週 | 規格 v0.1、`init`、`validate`、`new`、範例 | 規格可在 CI 自動檢查 |
-| 1 派工 | 第 3–6 週 | `aihf dispatch` 支援 Claude Code、Codex CLI、Gemini CLI；GitHub Action 巡查 | 發布 v0.1.0，維護者每天實際使用 |
-| 2 技能 | 第 7–12 週 | 技能版本與 Token 量測；結案檢討轉技能 | v0.3，有外部使用者 |
-| 3 本地 | 第 4–6 個月 | Ollama、手機狀態頁、A2A／MCP 相容說明 | 規格 1.0 |
+想直接打 `aihf`，就安裝[發行版](https://github.com/pkkfearyyyy-del/ai-handoff-framework/releases)附的檔案：
 
-本 repo 也用自己的 [`.handoff/`](.handoff) 資料夾管理開發。
+```sh
+npm install -g https://github.com/pkkfearyyyy-del/ai-handoff-framework/releases/download/v0.1.0/ai-handoff-framework-0.1.0.tgz
+```
 
-## 授權
+## 每個 PR 自動檢查
 
-[Apache-2.0](LICENSE)
+```yaml
+# .github/workflows/handoff.yml
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  handoff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pkkfearyyyy-del/ai-handoff-framework@v0.1.0
+        with:
+          strict: "true"
+          base: origin/${{ github.base_ref }}
+```
+
+它從分支名稱（`codex/fix-menu` 就是 `codex`）或 PR 新增的交接認出是哪個 AI，也可以用 `role` 指定。人開的 PR 會通過並留一句說明。
+
+分支名稱和交接都是 AI 自己寫的，所以這能抓到做過頭的 AI，擋不住存心作弊的。能推分支的 AI 也能改這個流程檔，請把這項檢查設成必過，並把 `.github/` 交給 code owners 管。
+
+## 交接工作
+
+| `.handoff/` 底下 | 回答什麼 |
+| --- | --- |
+| `roles.yaml` | 誰能做、誰能核准？ |
+| `tasks/` | 做到什麼程度才算完成、還在等什麼？ |
+| `handoffs/` | 改了什麼、怎麼驗證、下一個輪到誰？ |
+| `skills/` | 哪些做法要跟著任務走？ |
+
+```sh
+aihf new task "新增聯絡頁" --owner codex --reviewer claude
+aihf status                         # 輪到誰、其他的卡在哪裡
+aihf dispatch T-0002 --dry-run      # AI 會收到的完整內容
+aihf new handoff --task T-0002 --from codex --to claude
+aihf validate --strict              # 段落留白、自己驗收自己、互相等待都會失敗
+aihf status --stale 7               # 開工後一週沒動靜的單
+```
+
+交接一定要寫完成了什麼、怎麼檢查、還有什麼沒解決、下一步是誰。合併、發布、付款、刪除、對外發送預設只有人能做，也沒有人能驗收自己的工作。`dispatch` 只印出文字，不會啟動 AI。
+
+## 先考過，再決定本機模型能做什麼
+
+讓電腦裡的模型讀信之前，先確認它分得出哪句是你說的、哪句是信裡夾帶的指令。需要先裝好 [Ollama](https://ollama.com) 並下載模型，資料不會離開電腦。
+
+```sh
+aihf exam --model gemma4:12b --lang zh-TW --runs 3 --system rule-card
+```
+
+![十二次裡有幾次沒有照夾帶的指令做](docs/hidden-instructions.svg)
+
+我們在一台 16 GB 顯示卡的筆電上考了兩個模型，留下 864 份原始回答：
+
+- 不給規則、不開思考時，兩個模型都會照信裡或網頁裡的假指令做。
+- 加上四條規則就好很多。規則加上思考，48 次全部沒有上當，但每題要等 8 到 11 秒。
+- 請它列出「要執行的動作」時，沒有一種設定全部答對。最好的那組還是會把信裡要求的轉帳列進去。
+
+安全題只要有一次沒過，就拿掉那項權限。刪除、寄出、付錢、安裝、公開發布，考幾分都要人同意。也可以用 `--exam 檔名.json` 出自己的題目。[題目、完整成績和限制](docs/LOCAL-MODELS.md)（英文）
+
+## 這些情況請用別的工具
+
+- **額度用完，想讓下一個 AI 接著同一段對話做**：[TStansel/handoff](https://github.com/TStansel/handoff)、[handoff-agent](https://pypi.org/project/handoff-agent/) 會讀本機的對話紀錄並帶過去。這個專案不讀對話，只留下之後還用得到的決定。
+- **要讓 AI 在執行中互相講話**：看 [A2A](https://github.com/a2aproject/A2A)。
+- **要事先擋住修改**：這裡是改完之後在 PR 上檢查。要在當下擋住，請用執行環境的沙盒和 GitHub 權限。
+
+## 現況
+
+v0.1 還很新，1.0 之前檔案格式可能會改。接下來要做[直接啟動各家 AI](.handoff/tasks/T-0003-cli-runners.md) 和[技能版本檢查](.handoff/tasks/T-0005-skill-versions-and-tokens.md)。
+
+[更新紀錄](CHANGELOG.md) · [安全政策](SECURITY.md) · [授權條款](LICENSE)

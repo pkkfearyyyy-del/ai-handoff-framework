@@ -17,6 +17,9 @@ roles:
     runner: codex
     title: Implementer and reviewer
     can: [read, write, open_pr, review]
+    # Remove the # to limit what this agent may change. `aihf guard` checks it on every pull request.
+    # write_paths: ["src/**", "docs/**", ".handoff/**"]
+    # deny_paths: [".github/"]
   - id: gemini
     kind: agent
     runner: gemini-cli

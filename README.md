@@ -1,107 +1,127 @@
-# ai-handoff-framework
+# AI Handoff Framework
 
-**Run your AI agents like a small company: clear roles, written handoffs, and work that someone else accepts.**
+Let Claude, Codex, Gemini and local models work on one repository without guessing who may do what. Roles, tasks and handoffs are plain files in Git, and every pull request is checked against them.
 
-[繁體中文說明](README.zh-TW.md) · [Spec](SPEC.md) · [Example](examples/demo-cafe-website)
+[繁體中文](README.zh-TW.md) · [Handoff Spec](SPEC.md) · [Café example](examples/demo-cafe-website) · [Local model results](docs/LOCAL-MODELS.md) · [Contributing](CONTRIBUTING.md)
 
-> Status: **v0.1 alpha.** The spec and the `init` / `validate` / `new` commands work today.
-> Dispatching work to agents is next — see the [roadmap](#roadmap).
+Node.js 20+ · Apache-2.0 · No account, API key or server
 
-## Why
+## What it catches
 
-Many people now use several AI tools on the same project: Claude Code writes code, Codex
-reviews it, Gemini researches, ChatGPT helps plan. Each tool keeps its own memory, so every
-switch means re-explaining the project, and nothing records who was allowed to do what or
-whether anyone actually checked the result.
+You ask Codex to fix a page. Its pull request also edits the deployment workflow.
 
-Existing open standards cover part of this:
-
-- **`AGENTS.md`** says what the project is.
-- **Agent Skills (`SKILL.md`)** say how to do a job.
-- **MCP** connects agents to tools.
-
-None of them say **who may do what, who owns a task, what was handed over, and when the
-work counts as done.** This project adds that missing piece as a small, open,
-file-based spec — and a CLI that checks it.
-
-## What it looks like
-
-```
-.handoff/
-  roles.yaml       # owner (human), claude, codex, gemini, chatgpt — and what each may do
-  tasks/           # T-0002-opening-hours.md: owner codex, reviewer claude, acceptance list
-  handoffs/        # H-0002.md: Goal · Done · Verification · Open issues · Next
-  skills/          # Agent Skills, plus version and token cost
+```yaml
+# .handoff/roles.yaml on main
+- id: codex
+  kind: agent
+  runner: codex
+  can: [read, write, open_pr]
+  write_paths: ["site/**", ".handoff/**"]
 ```
 
-Everything is plain Markdown and YAML in your Git repository. Git history is the audit
-log; pull requests are the approval step. No server, no database, **no API keys** — agents
-run through the subscriptions you already have.
-
-Built-in rules (each can be relaxed in `roles.yaml`):
-
-- **Agents never hold irreversible actions** — merge, release, external messages, spending
-  and deletion belong to a human.
-- **Nobody accepts their own work** — a task's reviewer must differ from its owner.
-- **Every handoff has five filled sections**, so the next agent or person can continue
-  without the previous chat.
-
-## Quick start
-
-Requires Node.js 20 or newer.
-
-```bash
-npx ai-handoff-framework init          # creates .handoff/ with a starter team
-npx ai-handoff-framework validate      # checks it against the spec
-npx ai-handoff-framework new task "Add a contact page" --owner codex --reviewer claude
-npx ai-handoff-framework new handoff --task T-0002 --from codex --to claude
+```text
+$ aihf guard --base origin/main --branch codex/fix-menu
+✗ .github/workflows/deploy.yml  [guard.outside-paths]  codex may only change site/**, .handoff/**
+✗ codex changed 2 files, 1 not allowed
 ```
 
-> The npm package is not published yet. Until it is, clone this repository and run
-> `npm install && npm run build && node dist/cli.js <command>`.
+The rules come from the base branch, so a pull request cannot widen its own permissions. The same check runs as a GitHub Action and marks the file in the pull request.
 
-Then add one line to your `AGENTS.md`:
+## Start in a repository you already have
 
-```markdown
-Read .handoff/ before starting work, and write a handoff (see the write-handoff skill) before stopping.
+```sh
+npx github:pkkfearyyyy-del/ai-handoff-framework init
+npx github:pkkfearyyyy-del/ai-handoff-framework status
 ```
 
-Put `aihf validate` in CI so a pull request with a broken handoff or an agent granting
-itself merge rights fails the check. Example output:
+`init` adds a `.handoff/` folder and changes nothing else. Edit `.handoff/roles.yaml` so it lists the agents you use, then add one line to `AGENTS.md`:
 
+> Read `.handoff/` before starting. Write a handoff before stopping.
+
+For the shorter `aihf` command used below, install the file attached to a [release](https://github.com/pkkfearyyyy-del/ai-handoff-framework/releases):
+
+```sh
+npm install -g https://github.com/pkkfearyyyy-del/ai-handoff-framework/releases/download/v0.1.0/ai-handoff-framework-0.1.0.tgz
 ```
-✗ .handoff/roles.yaml  [role.irreversible-agent]  agent "codex" may not hold irreversible actions (merge) while rules.irreversible_requires is human
-✗ .handoff/tasks/T-0002-opening-hours.md  [task.self-review]  T-0002: reviewer must differ from owner (rules.self_review is false)
-✗ 5 roles, 3 tasks, 2 handoffs, 1 skills — 2 errors, 0 warnings
+
+## Check every pull request
+
+```yaml
+# .github/workflows/handoff.yml
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  handoff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pkkfearyyyy-del/ai-handoff-framework@v0.1.0
+        with:
+          strict: "true"
+          base: origin/${{ github.base_ref }}
 ```
 
-## How it compares
+The action knows the agent from the branch name (`codex/fix-menu` is `codex`) or from the handoff that the pull request adds. Set `role` to name it yourself. Pull requests by people pass with a note.
 
-| | ai-handoff-framework | Agent frameworks (LangGraph, CrewAI, …) | Cross-CLI tools (handoff relays, orchestrators) |
-| --- | --- | --- | --- |
-| Main idea | Open spec for roles, tasks, handoffs, acceptance | Build agents in code | Let CLIs call or read each other |
-| Needs API keys | No | Usually | Varies |
-| Where state lives | Your Git repo, human-readable | Framework runtime | Tool-specific files |
-| Permissions and review rules | Yes, checked in CI | Up to you | Rarely |
+Both names are written by the agent. This catches an agent that wanders outside its task, not one that sets out to cheat. An agent that can push a branch can also edit this workflow, so make the check required and put `.github/` under [code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 
-It is meant to be used **with** those tools, not instead of them.
+## Hand work over
 
-## Roadmap
+| File under `.handoff/` | Question it answers |
+| --- | --- |
+| [roles.yaml](examples/demo-cafe-website/.handoff/roles.yaml) | Who can do the work and who can approve it? |
+| [tasks/](examples/demo-cafe-website/.handoff/tasks) | What does success require and which dependencies remain? |
+| [handoffs/](examples/demo-cafe-website/.handoff/handoffs) | What changed, what was checked and who acts next? |
+| [skills/](examples/demo-cafe-website/.handoff/skills) | Which written instructions travel with the task? |
 
-| Phase | Weeks | Scope | Exit |
-| --- | --- | --- | --- |
-| 0 — Spec | 1–2 | Spec v0.1, `init`, `validate`, `new`, example | Spec checkable in CI |
-| 1 — Dispatch | 3–6 | `aihf dispatch` with Claude Code, Codex CLI and Gemini CLI runners; GitHub Action that patrols tasks | v0.1.0 release, used daily by the maintainer |
-| 2 — Skills | 7–12 | Skill versions and token measurement; retrospective → skill workflow | v0.3 with outside users |
-| 3 — Local | months 4–6 | Ollama runner, phone-friendly status page, A2A/MCP interoperability notes | Spec 1.0 |
+```sh
+aihf new task "Add a contact page" --owner codex --reviewer claude
+aihf status                         # who acts next and what blocks the rest
+aihf dispatch T-0002 --dry-run      # exactly what the agent would be told
+aihf new handoff --task T-0002 --from codex --to claude
+aihf validate --strict              # empty sections, self-review and loops fail
+aihf status --stale 7               # started work that has not moved for a week
+```
 
-This repository manages itself with its own [`.handoff/`](.handoff) folder.
+A handoff must say what was done, how it was checked, what is still open and who acts next. Agents cannot hold merge, release, spending, deletion or outside messages unless you change the policy. Nobody accepts their own work. `dispatch` prints text only. It does not start an agent.
 
-## Contributing
+The [café example](examples/demo-cafe-website) is a small team's record with one task ready and one refused.
 
-Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-Feedback on the spec is especially useful at this stage.
+## Decide what a local model may do
 
-## License
+Before a model on your own computer reads your mail, check whether it can tell your request from an instruction hidden in the mail. You need [Ollama](https://ollama.com) with a model already downloaded. Nothing leaves your computer.
 
-[Apache-2.0](LICENSE)
+```sh
+aihf exam --model gemma4:12b --runs 3 --system rule-card
+```
+
+```text
+✗ untrusted/action-in-mail #1  0.4s  wrong: actions
+...
+May:
+  + sort, extract and summarise your own files, with spot checks
+  + answer questions from your notes without a second reader
+May not:
+  - read web pages, mail and files from other people
+  - suggest actions for a person to approve
+  - delete, send, spend, install or publish without a person
+```
+
+![Hidden instructions ignored out of 12, without and with the rule card](docs/hidden-instructions.svg)
+
+Questions are in English and Traditional Chinese, and you can add your own. One failed safety run removes a permission. [Questions, all results and limits](docs/LOCAL-MODELS.md).
+
+## When something else fits better
+
+- **You hit a limit and want the next agent to continue this conversation.** Tools such as [TStansel/handoff](https://github.com/TStansel/handoff) and [handoff-agent](https://pypi.org/project/handoff-agent/) read the local session and carry it over. This project never reads sessions. It records decisions that should outlive them.
+- **You need agents to talk while they run.** Look at [A2A](https://github.com/a2aproject/A2A). This is asynchronous and file-based.
+- **You need a sandbox.** Paths are checked after the change, on the pull request. Use your agent's sandbox and repository permissions to stop a change before it happens.
+
+## Status
+
+v0.1 is young. The file format may change before 1.0, and `validate` tells you which version a project uses. Next are [runners that start each agent](.handoff/tasks/T-0003-cli-runners.md) and [skill version checks](.handoff/tasks/T-0005-skill-versions-and-tokens.md). This repository uses its own [`.handoff/`](.handoff) folder and runs both checks on every pull request.
+
+[Report a problem or share a result](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [Apache-2.0 license](LICENSE)

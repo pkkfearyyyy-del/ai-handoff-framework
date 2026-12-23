@@ -1,24 +1,33 @@
 {
   "name": "ai-handoff-framework",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0",
   "description": "An open, Git-native spec and CLI for handing work between AI agents (Claude, Codex, Gemini, Ollama) with roles, permissions and acceptance checks.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pkkfearyyyy-del/ai-handoff-framework.git"
+  },
+  "homepage": "https://github.com/pkkfearyyyy-del/ai-handoff-framework#readme",
+  "bugs": "https://github.com/pkkfearyyyy-del/ai-handoff-framework/issues",
   "type": "module",
   "bin": {
     "aihf": "dist/cli.js"
   },
   "files": [
     "dist",
+    "exams",
     "templates",
     "SPEC.md",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "docs/LOCAL-MODELS.md"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build",
     "test": "npm run build && node --test test/*.test.mjs",
     "validate:examples": "node dist/cli.js validate examples/demo-cafe-website"
   },
@@ -31,13 +40,15 @@
     "gemini-cli",
     "ollama",
     "agent-skills",
-    "agents-md"
+    "agents-md",
+    "local-llm",
+    "prompt-injection"
   ],
   "dependencies": {
     "yaml": "^2.6.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "^5.6.0"
+    "typescript": "^7.0.2"
   }
 }
