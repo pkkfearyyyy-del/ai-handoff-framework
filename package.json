@@ -1,6 +1,6 @@
 {
   "name": "ai-handoff-framework",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0",
   "description": "An open, Git-native spec and CLI for handing work between AI agents (Claude, Codex, Gemini, Ollama) with roles, permissions and acceptance checks.",
   "license": "Apache-2.0",
   "repository": {
@@ -27,9 +27,9 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build",
     "test": "npm run build && node --test test/*.test.mjs",
-    "validate:examples": "node dist/cli.js validate examples/demo-cafe-website",
-    "prepack": "npm run build"
+    "validate:examples": "node dist/cli.js validate examples/demo-cafe-website"
   },
   "keywords": [
     "ai-agents",

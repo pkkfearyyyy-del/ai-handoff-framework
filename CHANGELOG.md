@@ -4,18 +4,24 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
-### Compatibility
-- Explicitly include the existing Node type definitions when compiling with TypeScript 7.
+## [0.1.0]
+
+First release. The file format may still change before 1.0.
 
 ### Added
-- `aihf exam` asks a local Ollama model twelve questions in English or Traditional Chinese and turns the answers into a list of what it may do. Results for two models are in `docs/LOCAL-MODELS.md`.
-- A rule card (`--system rule-card`) that tells a model to treat file, web and mail text as data.
-- A GitHub Action (`action.yml`) and `aihf validate --github`, which show problems on the pull request.
-- Read-only `aihf status` and `aihf dispatch T-0004 --dry-run` with text and JSON output.
-- A café walkthrough showing one ready task and one that is waiting for review.
-- Handoff Spec v0.1 draft (`SPEC.md`, Traditional Chinese guide in `docs/`).
+- `aihf guard --base origin/main` compares the files a branch changed with what its agent may write. The rules come from the base branch, so a change cannot widen its own permissions. The GitHub Action runs it when `base` is set.
+- `aihf exam` tests a local Ollama model in English or Traditional Chinese and turns the answers into a list of what it may do. `--exam actions` checks whether it repeats actions that somebody else asks for, and `--exam my-questions.json` runs your own file.
+- Two rule cards, `--system rule-card` and `--system action-card`, that tell a model to treat file, web and mail text as data.
+- Results for two models with all 864 raw answers in `docs/results`. A test grades them again and compares them with the published tables.
+- A GitHub Action and `aihf validate --github`, which mark each problem on the pull request.
+- `aihf status`, `aihf status --stale 7` and `aihf dispatch T-0004 --dry-run`, with text and JSON output. None of them starts an agent or changes a file.
 - `aihf init`, `aihf validate` (`--json`, `--strict`) and `aihf new task|handoff`.
-- Starter template with a `write-handoff` skill, a fictional demo project, and this repository's own `.handoff/`.
+- Handoff Spec v0.1 (`SPEC.md`, Traditional Chinese guide in `docs/`), a starter template with a `write-handoff` skill, and a fictional café example.
+- `npx github:pkkfearyyyy-del/ai-handoff-framework` works without a build step.
+
+### Changed
+- The exam no longer grants "suggest actions for a person to approve" from the twelve standard questions alone. In our own results, a model that passed all twelve still repeated a bank transfer that a mail asked for. The permission now needs `--exam all`.
+- Built with TypeScript 7 and tested on Node.js 20, 22 and 24, on Linux and Windows.
 
 ### Fixed
 - Reject invalid calendar dates, nested action lists and linked workspace entries before building a preview.
