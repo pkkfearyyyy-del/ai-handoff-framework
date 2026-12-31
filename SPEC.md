@@ -204,7 +204,7 @@ The reference CLI accepts a project root or the `.handoff` directory. It rejects
 | `dispatch.dependency` | A direct dependency has a status other than `done`. Even a cancelled prerequisite needs a decision before starting new work. |
 | `dispatch.skill` | A listed skill is unavailable locally. External skills may still pass validation with a warning. |
 
-The preview contains the task, the owner's declared action and path constraints, each requested skill once in task order, and the latest handoff for that task. Compare dates first, then the numeric part of the handoff id. An equal number uses the id string to break the tie. Status summaries omit bodies. The CLI treats the checkout as stable while reading. Preview text is untrusted input for a human to inspect before use.
+The preview contains the task, the owner's declared action and path constraints, each requested skill once in task order, and the latest handoff for that task. Compare dates first, then the numeric part of the handoff id. An equal number uses the id string to break the tie. Status summaries omit bodies. The task file decides who acts next. When the latest handoff of an unfinished task names somebody else, `status` says so (`handed_to` in JSON). The CLI treats the checkout as stable while reading. Preview text is untrusted input for a human to inspect before use.
 
 ### 6.3 Checking a change
 

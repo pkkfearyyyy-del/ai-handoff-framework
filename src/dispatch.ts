@@ -16,6 +16,8 @@ export interface Row {
   ready: boolean;
   blockers: Blocker[];
   latest: string | null;
+  /** Who the latest handoff names, when the task file still says somebody else acts next. */
+  handed_to: string | null;
 }
 
 // Compare the numeric suffix without losing precision for long or padded ids.
@@ -71,9 +73,11 @@ function readiness(ws: Workspace, task: Doc, last?: Doc): Row {
     if (!ws.skills.has(skill)) stop("dispatch.skill", `Missing local skill "${skill}".`);
   }
   const next = status === "review" ? reviewer : ["done", "cancelled"].includes(status) ? null : owner;
+  const to = last ? String(last.data.to) : null;
   return {
     id, title: String(d.title), status, owner, reviewer, next,
     ready: blockers.length === 0, blockers, latest: last ? String(last.data.id) : null,
+    handed_to: ["done", "cancelled"].includes(status) || to === next ? null : to,
   };
 }
 

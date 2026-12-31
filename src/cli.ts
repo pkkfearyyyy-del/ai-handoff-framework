@@ -141,6 +141,9 @@ async function main(argv: string[]): Promise<number> {
           const info = t.status === "review" ? "reviewer" : "owner";
           const actor = t.status === "review" ? t.reviewer : t.owner;
           console.log(`${t.id}  ${t.status}  ${info}: ${actor ?? "-"}  ${t.title}${t.ready ? "  [ready]" : ""}`);
+          if (t.handed_to) {
+            console.log(`  ! ${t.latest} hands this to ${t.handed_to}, but the task file still names ${t.next ?? "nobody"}. Update its status, owner or reviewer`);
+          }
           for (const b of t.blockers) {
             if (b.code !== "dispatch.status") console.log(`  [${b.code}] ${b.message}`);
           }

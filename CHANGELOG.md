@@ -9,6 +9,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - The action input `guard-strict` fails a pull request when `guard` only warns, for example because no agent was recognised. The warning now names the branch and the known agents (#12).
 - `validate` warns with `task.acceptance-placeholder` while a new task still has its template acceptance. `status` does not mark it `[ready]` and `dispatch` refuses it (#13).
 - `new task` and `new handoff` say what to fill in next, and the README shows those steps between the commands (#14).
+- `status` points out when the latest handoff names somebody other than the task file does, also as `handed_to` in JSON (#15).
 
 ## [0.1.0]
 

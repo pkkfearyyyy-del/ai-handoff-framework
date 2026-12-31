@@ -93,9 +93,12 @@ aihf status                         # 輪到誰、其他的卡在哪裡
 aihf dispatch T-0002 --dry-run      # AI 會收到的完整內容
 aihf new handoff --task T-0002 --from codex --to claude
 # 打開交接檔，五個段落都要填
+# 打開任務檔，把 status 改成 review，才會輪到 claude
 aihf validate --strict              # 段落留白、自己驗收自己、互相等待都會失敗
 aihf status --stale 7               # 開工後一週沒動靜的單
 ```
+
+寫了交接，任務檔不會自動跟著改。`status` 是看任務檔決定輪到誰，如果最新的交接寫的是別人，它會提醒你。
 
 交接一定要寫完成了什麼、怎麼檢查、還有什麼沒解決、下一步是誰。合併、發布、付款、刪除、對外發送預設只有人能做，也沒有人能驗收自己的工作。`dispatch` 只印出文字，不會啟動 AI。
 

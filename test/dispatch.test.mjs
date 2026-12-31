@@ -75,6 +75,21 @@ test("same-day handoffs use numeric id, not filename order or file timestamps", 
   assert.doesNotMatch(out.prompt, /marker-H-9|courtyard/);
 });
 
+test("status says when the latest handoff names somebody the task file does not", () => {
+  const root = fixture();
+  const row = () => statusRows(inspect(root)).at(-1);
+  assert.equal(row().handed_to, null);
+  update(root, handoff, "to: codex", "to: claude");
+  assert.deepEqual([row().next, row().handed_to], ["codex", "claude"]);
+  assert.match(run(root, "status").stdout, /H-0003 hands this to claude, but the task file still names codex/);
+  assert.equal(run(root, "status").status, 0);
+  update(root, work, "status: in_progress", "status: review");
+  assert.deepEqual([row().next, row().handed_to], ["claude", null]);
+  update(root, handoff, "to: claude", "to: codex");
+  update(root, work, "status: review", "status: cancelled");
+  assert.equal(row().handed_to, null);
+});
+
 test("write permission, missing skills and incomplete dependencies block together without disclosing the prompt", () => {
   const root = fixture();
   update(root, work, "owner: codex", "owner: chatgpt");

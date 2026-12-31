@@ -93,9 +93,12 @@ aihf status                         # who acts next and what blocks the rest
 aihf dispatch T-0002 --dry-run      # exactly what the agent would be told
 aihf new handoff --task T-0002 --from codex --to claude
 # edit the handoff: fill in all five sections
+# edit the task: set status to review, so that it is claude's turn
 aihf validate --strict              # empty sections, self-review and loops fail
 aihf status --stale 7               # started work that has not moved for a week
 ```
+
+A handoff does not change the task file. `status` reads whose turn it is from the task, and points out when the latest handoff names somebody else.
 
 A handoff must say what was done, how it was checked, what is still open and who acts next. Agents cannot hold merge, release, spending, deletion or outside messages unless you change the policy. Nobody accepts their own work. `dispatch` prints text only. It does not start an agent.
 
