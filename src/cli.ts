@@ -251,15 +251,26 @@ async function main(argv: string[]): Promise<number> {
     case "new": {
       const root = resolve(values.dir ?? findRoot());
       const kind = rest[0];
+      const ws = inspect(root);
+      const knownRole = (option: string, id?: string) => {
+        // Without a readable roles.yaml there is nothing to compare with. `validate` reports that.
+        if (id === undefined || !ws.roles.size || ws.roles.has(id)) return;
+        throw new Error(`--${option} "${id}" is not a role in .handoff/roles.yaml. Roles: ${[...ws.roles.keys()].join(", ")}`);
+      };
       if (kind === "task") {
         const title = rest.slice(1).join(" ").trim();
         if (!title) fail("new task needs a title");
+        knownRole("owner", values.owner);
+        knownRole("reviewer", values.reviewer);
         console.log(newTask(root, title, { owner: values.owner, reviewer: values.reviewer }));
         console.error("next: replace the acceptance text in this file with conditions that can be checked");
         return 0;
       }
       if (kind === "handoff") {
         if (!values.task || !values.from || !values.to) fail("new handoff needs --task, --from and --to");
+        knownRole("from", values.from);
+        knownRole("to", values.to);
+        if (ws.roles.size && !ws.tasks.has(values.task)) throw new Error(`there is no task ${values.task} in .handoff/tasks`);
         console.log(newHandoff(root, { task: values.task, from: values.from, to: values.to, date: values.date }));
         // On stderr, so that a script can still read the path from stdout.
         console.error("next: fill in the five sections. `aihf validate` and `aihf status` fail while one is empty");

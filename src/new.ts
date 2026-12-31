@@ -18,11 +18,13 @@ export function slugify(title: string): string {
   const slug = title
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48)
-    .replace(/-+$/g, "");
-  return slug || "task";
+    // Drop accents from Latin letters only. In other scripts a mark can change the word.
+    .replace(/(\p{Script=Latin})\p{Mn}+/gu, "$1")
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+  // Cut between characters, never inside one.
+  return [...slug].slice(0, 48).join("").replace(/-+$/g, "") || "task";
 }
 
 function frontMatter(data: Record<string, unknown>): string {
