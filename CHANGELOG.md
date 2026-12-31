@@ -15,6 +15,9 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - `new task` and `new handoff` refuse roles and tasks that do not exist. File names keep letters of every script, so `新增聯絡頁` no longer becomes `task` (#18).
 - The README and `dispatch` say that you paste the text into the agent yourself (#19).
 
+### Fixed
+- The build uses the types of Node.js 20, the oldest supported version, so it refuses APIs that only newer versions have (#22).
+
 ## [0.1.0]
 
 First release. The file format may still change before 1.0.
