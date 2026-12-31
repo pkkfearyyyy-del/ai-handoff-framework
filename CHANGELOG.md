@@ -4,6 +4,9 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
+### Added
+- `guard` warns with `guard.no-limits` when an agent that can write has no path limits, and the README says to set `write_paths` after `init` (#11).
+
 ## [0.1.0]
 
 First release. The file format may still change before 1.0.

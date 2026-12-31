@@ -219,6 +219,7 @@ async function main(argv: string[]): Promise<number> {
       console.log(r.message);
       if (r.created) {
         console.log("next: edit .handoff/roles.yaml, then run `aihf validate`");
+        console.log("      agents may change any file until you set write_paths there");
         console.log("tip: add a line to AGENTS.md: \"Read .handoff/ before starting; write a handoff before stopping.\"");
       }
       return 0;

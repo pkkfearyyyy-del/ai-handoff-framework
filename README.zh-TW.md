@@ -34,7 +34,12 @@ npx github:pkkfearyyyy-del/ai-handoff-framework init
 npx github:pkkfearyyyy-del/ai-handoff-framework status
 ```
 
-`init` 只會多一個 `.handoff/` 資料夾。把 `.handoff/roles.yaml` 改成你實際在用的 AI，再到 `AGENTS.md` 加一行：
+`init` 只會多一個 `.handoff/` 資料夾。打開 `.handoff/roles.yaml`：
+
+1. 改成你實際在用的 AI。
+2. 替每個能寫入的 AI 設定 `write_paths`，寫法照上面的例子。範本裡這幾行前面有 `#`，還沒生效。設定之前，AI 除了 `roles.yaml` 什麼檔案都能改，`guard` 只會提醒。
+
+再到 `AGENTS.md` 加一行：
 
 > 開工前先讀 `.handoff/`，停下來之前寫一份交接。
 

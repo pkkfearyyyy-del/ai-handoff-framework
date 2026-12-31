@@ -136,6 +136,12 @@ export function guard(dir: string, o: { base: string; role?: string; branch?: st
     return done([], changed.length);
   }
 
+  for (const id of who) {
+    const r = roles.get(id)!;
+    if (r.kind === "agent" && r.can.includes("write") && !r.write_paths && !r.deny_paths) {
+      note("warning", "guard.no-limits", rolesFile, `${id} has no write_paths or deny_paths on ${o.base}, so it may change everything except ${rolesFile}. If that is intended, set write_paths: ["**"]`);
+    }
+  }
   for (const c of changed) {
     const no = who.map((id) => refusal(roles.get(id)!, c.path));
     if (no.every(Boolean)) note("error", no[0]!.code, c.path, no.map((n) => n!.message).join("; "));

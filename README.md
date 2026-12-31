@@ -34,7 +34,12 @@ npx github:pkkfearyyyy-del/ai-handoff-framework init
 npx github:pkkfearyyyy-del/ai-handoff-framework status
 ```
 
-`init` adds a `.handoff/` folder and changes nothing else. Edit `.handoff/roles.yaml` so it lists the agents you use, then add one line to `AGENTS.md`:
+`init` adds a `.handoff/` folder and changes nothing else. In `.handoff/roles.yaml`:
+
+1. List the agents you use.
+2. Set `write_paths` for each agent that can write, as in the example above. The starter file has these lines commented out. Until you set them, the agent may change every file except `roles.yaml`, and `guard` only warns.
+
+Then add one line to `AGENTS.md`:
 
 > Read `.handoff/` before starting. Write a handoff before stopping.
 
