@@ -69,7 +69,9 @@ jobs:
           base: origin/${{ github.base_ref }}
 ```
 
-The action knows the agent from the branch name (`codex/fix-menu` is `codex`) or from the handoff that the pull request adds. Set `role` to name it yourself. Pull requests by people pass with a note.
+The action knows the agent from the branch name (`codex/fix-menu` is `codex`) or from the handoff that the pull request adds. Set `role` to name it yourself.
+
+When no agent is recognised, no path is checked and the pull request passes with a warning. That covers pull requests by people, and also a misspelled branch such as `codx/fix-menu`. `strict` only applies to `validate`. If only agents open pull requests, set `guard-strict: "true"` to fail on these warnings as well. That input is newer than v0.1.0, so it needs a later release.
 
 Both names are written by the agent. This catches an agent that wanders outside its task, not one that sets out to cheat. An agent that can push a branch can also edit this workflow, so make the check required and put `.github/` under [code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 

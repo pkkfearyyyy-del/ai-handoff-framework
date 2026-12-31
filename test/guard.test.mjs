@@ -121,6 +121,7 @@ test("the agent comes from the branch name or a new handoff, and a handoff canno
     const r = guard(root, { base: "main", branch });
     assert.deepEqual([r.ok, r.roles, codes(r)], [true, [], ["guard.no-role .handoff/roles.yaml"]], branch);
   }
+  assert.match(guard(root, { base: "main", branch: "codx/fix" }).issues[0].message, /no path was checked.*"codx\/fix".*Agents: codex, claude, reader/);
   write(".handoff/handoffs/H-0001.md", HANDOFF("owner"));
   commit();
   assert.deepEqual(guard(root, { base: "main" }).roles, []);

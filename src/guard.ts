@@ -132,7 +132,9 @@ export function guard(dir: string, o: { base: string; role?: string; branch?: st
     }
   }
   if (!who.length) {
-    note("warning", "guard.no-role", rolesFile, "no agent identified from --role, the branch name or a new handoff, so no path was checked");
+    const agents = [...roles.values()].filter((r) => r.kind === "agent").map((r) => r.id).join(", ");
+    const start = o.branch ? ` Branch "${o.branch}" does not start with an agent name and a slash.` : "";
+    note("warning", "guard.no-role", rolesFile, `no agent identified from --role, the branch name or a new handoff, so no path was checked.${start} Agents: ${agents || "none"}`);
     return done([], changed.length);
   }
 

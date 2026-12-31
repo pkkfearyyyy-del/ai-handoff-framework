@@ -69,7 +69,9 @@ jobs:
           base: origin/${{ github.base_ref }}
 ```
 
-它從分支名稱（`codex/fix-menu` 就是 `codex`）或 PR 新增的交接認出是哪個 AI，也可以用 `role` 指定。人開的 PR 會通過並留一句說明。
+它從分支名稱（`codex/fix-menu` 就是 `codex`）或 PR 新增的交接認出是哪個 AI，也可以用 `role` 指定。
+
+認不出是哪個 AI 時，不會檢查任何路徑，PR 會通過並留下提醒。人開的 PR 是這樣，分支名稱打錯（例如 `codx/fix-menu`）也是這樣。`strict` 只管 `validate`。如果只有 AI 會開 PR，可以加上 `guard-strict: "true"`，讓這些提醒也算失敗。這個選項在 v0.1.0 之後才加入，要用更新的版本。
 
 分支名稱和交接都是 AI 自己寫的，所以這能抓到做過頭的 AI，擋不住存心作弊的。能推分支的 AI 也能改這個流程檔，請把這項檢查設成必過，並把 `.github/` 交給 code owners 管。
 
