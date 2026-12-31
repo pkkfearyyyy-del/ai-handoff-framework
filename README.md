@@ -102,7 +102,8 @@ aihf status --stale 7               # started work that has not moved for a week
 
 A handoff does not change the task file. `status` reads whose turn it is from the task, and points out when the latest handoff names somebody else.
 
-A handoff must say what was done, how it was checked, what is still open and who acts next. Agents cannot hold merge, release, spending, deletion or outside messages unless you change the policy. Nobody accepts their own work. `dispatch` prints text only. It does not start an agent.
+A handoff must say what was done, how it was checked, what is still open and who acts next. Agents cannot hold merge, release, spending, deletion or outside messages unless you change the policy. Nobody accepts their own work.
+`dispatch` prints text only. It does not start an agent, and for now it always needs `--dry-run`. Read the text, then paste it into the agent that owns the task.
 
 The [café example](examples/demo-cafe-website) is a small team's record with one task ready and one refused.
 

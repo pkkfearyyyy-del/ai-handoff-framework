@@ -157,7 +157,7 @@ async function main(argv: string[]): Promise<number> {
       return ok ? 0 : 1;
     }
     case "dispatch": {
-      if (!values["dry-run"]) fail("dispatch requires --dry-run. No runner was started.");
+      if (!values["dry-run"]) fail("dispatch requires --dry-run for now. It prints the text for you to paste into the agent. No runner was started.");
       if (rest.length !== 1 || !/^T-\d+$/.test(rest[0])) fail("dispatch needs a task id such as T-0001");
       const result = preview(inspect(resolve(values.dir ?? findRoot())), rest[0]);
       if (values.json) {

@@ -13,6 +13,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - `guard` says what to do when the base is unknown or has no `.handoff/` yet, and the README explains how to try it locally (#16).
 - Without a directory, commands other than `init` look for `.handoff/` in the folders above, up to the top of the Git repository (#17).
 - `new task` and `new handoff` refuse roles and tasks that do not exist. File names keep letters of every script, so `新增聯絡頁` no longer becomes `task` (#18).
+- The README and `dispatch` say that you paste the text into the agent yourself (#19).
 
 ## [0.1.0]
 
