@@ -44,7 +44,7 @@ Handoff 規格是一種以檔案為基礎的小格式，讓多個 AI（以及它
 
 ## 3. 任務：`.handoff/tasks/T-編號-名稱.md`
 
-必填：`id`、`title`、`status`、`acceptance`（驗收條件清單，不可為空）。
+必填：`id`、`title`、`status`、`acceptance`（驗收條件清單，不可為空）。還留著 `new task` 的範本文字時會提醒，也不能派工。
 
 - 狀態：`open` → `assigned` → `in_progress` → `review` → `done`，另有 `blocked`、`cancelled`。
 - 從 `assigned` 起必須有 `owner`；從 `review` 起必須有 `reviewer`。

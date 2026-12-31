@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -159,6 +159,12 @@ test("the README workflow works in a new workspace and rejects the empty handoff
   const root = mkdtempSync(join(tmpdir(), "new café "));
   assert.equal(run(root, "init").status, 0);
   assert.equal(run(root, "new", "task", "新增聯絡頁", "--owner", "codex", "--reviewer", "claude").status, 0);
+  assert.equal(run(root, "validate", "--strict").status, 1);
+  assert.doesNotMatch(run(root, "status").stdout, /\[ready\]/);
+  assert.match(run(root, "dispatch", "T-0002", "--dry-run").stderr, /dispatch\.acceptance/);
+  const name = "tasks/" + readdirSync(file(root, "tasks")).find((f) => f.startsWith("T-0002"));
+  update(root, name, "Describe a condition that can be checked", "The page shows an address");
+  assert.equal(run(root, "validate", "--strict").status, 0);
   assert.equal(run(root, "dispatch", "T-0002", "--dry-run").status, 0);
   assert.equal(run(root, "new", "handoff", "--task", "T-0002", "--from", "codex", "--to", "claude").status, 0);
   assert.equal(run(root, "validate", ".", "--strict").status, 1);

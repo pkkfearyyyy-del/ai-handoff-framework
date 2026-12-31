@@ -1,4 +1,4 @@
-import type { Doc } from "./model.js";
+import { hasPlaceholder, type Doc } from "./model.js";
 import type { Workspace } from "./validate.js";
 
 export interface Blocker {
@@ -59,6 +59,9 @@ function readiness(ws: Workspace, task: Doc, last?: Doc): Row {
   if (!owner) stop("dispatch.owner", `Assign an owner to ${id}.`);
   else if (!ws.roles.get(owner)?.can.includes("write")) {
     stop("dispatch.write", `${owner} lacks write permission.`);
+  }
+  if (hasPlaceholder(d.acceptance)) {
+    stop("dispatch.acceptance", `Replace the placeholder acceptance in ${id} with conditions that can be checked.`);
   }
   for (const dep of names(d.depends_on)) {
     const state = ws.tasks.get(dep)?.data.status;

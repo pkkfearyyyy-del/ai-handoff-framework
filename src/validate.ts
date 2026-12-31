@@ -6,6 +6,7 @@ import {
   ALL_ACTIONS,
   Doc,
   HANDOFF_SECTIONS,
+  hasPlaceholder,
   IRREVERSIBLE_ACTIONS,
   Issue,
   Role,
@@ -238,6 +239,8 @@ export function inspect(root: string): Workspace {
     }
     if (!Array.isArray(d.acceptance) || d.acceptance.length === 0 || d.acceptance.some((a) => typeof a !== "string" || !a.trim())) {
       add("error", "task.acceptance", t.file, `${id}: acceptance must be a non-empty list of conditions`);
+    } else if (status !== "cancelled" && hasPlaceholder(d.acceptance)) {
+      add("warning", "task.acceptance-placeholder", t.file, `${id}: acceptance still has the text from \`aihf new task\`. Replace it with conditions that can be checked`);
     }
     if (d.depends_on !== undefined) {
       if (!Array.isArray(d.depends_on) || !d.depends_on.every((dep) => typeof dep === "string")) {

@@ -218,6 +218,11 @@ test("new task and handoff get the next ids and validate once filled", () => {
   init(root);
   const t = newTask(root, "Add a contact page!", { owner: "claude", reviewer: "codex" });
   assert.match(t, /T-0002-add-a-contact-page\.md$/);
+  assert.deepEqual(validate(root).issues.map((i) => [i.level, i.code]), [["warning", "task.acceptance-placeholder"]]);
+  const text = readFileSync(t, "utf8");
+  writeFileSync(t, text.replace("status: assigned", "status: cancelled"));
+  assert.deepEqual(validate(root).issues, [], "a cancelled task needs no conditions");
+  writeFileSync(t, text.replace("Describe a condition that can be checked", "The page shows an address"));
   const h = newHandoff(root, { task: "T-0002", from: "claude", to: "codex", date: "2026-12-18" });
   assert.match(h, /H-0001\.md$/);
   // empty sections must fail until filled

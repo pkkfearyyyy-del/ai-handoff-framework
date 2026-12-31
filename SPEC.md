@@ -119,7 +119,7 @@ Free-form notes, context and links.
 | `status` | yes | `open`, `assigned`, `in_progress`, `review`, `done`, `blocked`, `cancelled`. |
 | `owner` | from `assigned` on | Role id doing the work. |
 | `reviewer` | from `review` on | Role id accepting the work. |
-| `acceptance` | yes | Non-empty list of checkable conditions. |
+| `acceptance` | yes | Non-empty list of checkable conditions. The reference CLI warns while the text from `aihf new task` is still there (`task.acceptance-placeholder`). |
 | `depends_on` | no | Task ids. MUST exist; MUST NOT form a cycle. |
 | `skills` | no | Skill names under `.handoff/skills/` (or installed elsewhere). |
 
@@ -200,6 +200,7 @@ The reference CLI accepts a project root or the `.handoff` directory. It rejects
 | `dispatch.status` | Only `assigned` and `in_progress` tasks are eligible. |
 | `dispatch.owner` | The task has no owner. |
 | `dispatch.write` | The owner lacks the write action. |
+| `dispatch.acceptance` | The acceptance still has the text from `aihf new task`. |
 | `dispatch.dependency` | A direct dependency has a status other than `done`. Even a cancelled prerequisite needs a decision before starting new work. |
 | `dispatch.skill` | A listed skill is unavailable locally. External skills may still pass validation with a warning. |
 

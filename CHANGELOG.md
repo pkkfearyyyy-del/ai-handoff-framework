@@ -7,6 +7,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 ### Added
 - `guard` warns with `guard.no-limits` when an agent that can write has no path limits, and the README says to set `write_paths` after `init` (#11).
 - The action input `guard-strict` fails a pull request when `guard` only warns, for example because no agent was recognised. The warning now names the branch and the known agents (#12).
+- `validate` warns with `task.acceptance-placeholder` while a new task still has its template acceptance. `status` does not mark it `[ready]` and `dispatch` refuses it (#13).
 
 ## [0.1.0]
 
