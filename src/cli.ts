@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { init } from "./init.js";
 import { newHandoff, newTask } from "./new.js";
 import { inspect, validate } from "./validate.js";
+import { findRoot } from "./root.js";
 import { preview, statusRows } from "./dispatch.js";
 import { runExam, systemPrompt } from "./exam.js";
 import { chat, DEFAULT_HOST, checkHost } from "./ollama.js";
@@ -29,6 +30,9 @@ Usage:
   aihf new task "<title>" [--owner r] [--reviewer r] [--dir d]
   aihf new handoff --task T-0001 --from r --to r [--date YYYY-MM-DD] [--dir d]
   aihf --version
+
+Without a directory, every command except init looks for .handoff/ in this folder and the folders above it,
+up to the top of the Git repository.
 
 Exit codes: 0 ok, 1 validation error, refused change, blocked preview or failed exam question (also warnings
 with --strict), 2 usage error or Ollama not reachable.
@@ -110,7 +114,7 @@ async function main(argv: string[]): Promise<number> {
   switch (cmd) {
     case "status": {
       if (rest.length > 1 || (rest.length && values.dir)) fail("status accepts one directory");
-      const ws = inspect(resolve(rest[0] ?? values.dir ?? "."));
+      const ws = inspect(resolve(rest[0] ?? values.dir ?? findRoot()));
       const tasks = statusRows(ws);
       const ok = !ws.result.issues.some((i) => i.level === "error");
       if (values.stale !== undefined) {
@@ -155,7 +159,7 @@ async function main(argv: string[]): Promise<number> {
     case "dispatch": {
       if (!values["dry-run"]) fail("dispatch requires --dry-run. No runner was started.");
       if (rest.length !== 1 || !/^T-\d+$/.test(rest[0])) fail("dispatch needs a task id such as T-0001");
-      const result = preview(inspect(resolve(values.dir ?? ".")), rest[0]);
+      const result = preview(inspect(resolve(values.dir ?? findRoot())), rest[0]);
       if (values.json) {
         console.log(JSON.stringify(result, null, 2));
       } else if (result.ok) {
@@ -169,7 +173,7 @@ async function main(argv: string[]): Promise<number> {
       if (values.json && values.github) fail("choose --json or --github");
       if (!values.base) fail("guard needs --base, for example --base origin/main");
       if (rest.length > 1 || (rest.length && values.dir)) fail("guard accepts one directory");
-      const dir = rest[0] ?? values.dir ?? ".";
+      const dir = rest[0] ?? values.dir ?? findRoot();
       const result = guard(dir, { base: values.base, role: values.role, branch: values.branch });
       if (values.json) console.log(JSON.stringify(result, null, 2));
       else {
@@ -229,7 +233,7 @@ async function main(argv: string[]): Promise<number> {
     }
     case "validate": {
       if (values.json && values.github) fail("choose --json or --github");
-      const dir = rest[0] ?? ".";
+      const dir = rest[0] ?? findRoot();
       const result = validate(resolve(dir));
       const errors = result.issues.filter((i) => i.level === "error").length;
       const warnings = result.issues.length - errors;
@@ -245,7 +249,7 @@ async function main(argv: string[]): Promise<number> {
       return errors > 0 || (values.strict && warnings > 0) ? 1 : 0;
     }
     case "new": {
-      const root = resolve(values.dir ?? ".");
+      const root = resolve(values.dir ?? findRoot());
       const kind = rest[0];
       if (kind === "task") {
         const title = rest.slice(1).join(" ").trim();

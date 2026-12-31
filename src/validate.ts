@@ -86,7 +86,7 @@ export function inspect(root: string): Workspace {
   let selfReview = false;
 
   if (!safe(rolesPath, "file")) {
-    add("error", "roles.missing", rolesPath, "roles.yaml not found (run `aihf init`)");
+    add("error", "roles.missing", rolesPath, "roles.yaml not found. Run this in your project's folder, or run `aihf init` there to start");
   } else {
     let raw: unknown;
     try {

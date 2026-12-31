@@ -11,6 +11,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - `new task` and `new handoff` say what to fill in next, and the README shows those steps between the commands (#14).
 - `status` points out when the latest handoff names somebody other than the task file does, also as `handed_to` in JSON (#15).
 - `guard` says what to do when the base is unknown or has no `.handoff/` yet, and the README explains how to try it locally (#16).
+- Without a directory, commands other than `init` look for `.handoff/` in the folders above, up to the top of the Git repository (#17).
 
 ## [0.1.0]
 
