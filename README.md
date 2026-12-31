@@ -84,11 +84,15 @@ Both names are written by the agent. This catches an agent that wanders outside 
 | [handoffs/](examples/demo-cafe-website/.handoff/handoffs) | What changed, what was checked and who acts next? |
 | [skills/](examples/demo-cafe-website/.handoff/skills) | Which written instructions travel with the task? |
 
+`init` already made T-0001, so your first task is T-0002. `new` prints the file it made. Fill that file in before the next command:
+
 ```sh
 aihf new task "Add a contact page" --owner codex --reviewer claude
+# edit the task: replace the acceptance text with conditions that can be checked
 aihf status                         # who acts next and what blocks the rest
 aihf dispatch T-0002 --dry-run      # exactly what the agent would be told
 aihf new handoff --task T-0002 --from codex --to claude
+# edit the handoff: fill in all five sections
 aihf validate --strict              # empty sections, self-review and loops fail
 aihf status --stale 7               # started work that has not moved for a week
 ```

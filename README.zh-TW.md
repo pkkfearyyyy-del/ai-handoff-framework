@@ -84,11 +84,15 @@ jobs:
 | `handoffs/` | 改了什麼、怎麼驗證、下一個輪到誰？ |
 | `skills/` | 哪些做法要跟著任務走？ |
 
+`init` 已經建了 T-0001，所以你的第一張單是 T-0002。`new` 會印出它建的檔案，先把那個檔案填好，再打下一個指令：
+
 ```sh
 aihf new task "新增聯絡頁" --owner codex --reviewer claude
+# 打開任務檔，把 acceptance 的範本文字換成檢查得出來的條件
 aihf status                         # 輪到誰、其他的卡在哪裡
 aihf dispatch T-0002 --dry-run      # AI 會收到的完整內容
 aihf new handoff --task T-0002 --from codex --to claude
+# 打開交接檔，五個段落都要填
 aihf validate --strict              # 段落留白、自己驗收自己、互相等待都會失敗
 aihf status --stale 7               # 開工後一週沒動靜的單
 ```

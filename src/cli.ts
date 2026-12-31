@@ -248,11 +248,14 @@ async function main(argv: string[]): Promise<number> {
         const title = rest.slice(1).join(" ").trim();
         if (!title) fail("new task needs a title");
         console.log(newTask(root, title, { owner: values.owner, reviewer: values.reviewer }));
+        console.error("next: replace the acceptance text in this file with conditions that can be checked");
         return 0;
       }
       if (kind === "handoff") {
         if (!values.task || !values.from || !values.to) fail("new handoff needs --task, --from and --to");
         console.log(newHandoff(root, { task: values.task, from: values.from, to: values.to, date: values.date }));
+        // On stderr, so that a script can still read the path from stdout.
+        console.error("next: fill in the five sections. `aihf validate` and `aihf status` fail while one is empty");
         return 0;
       }
       fail("use `aihf new task` or `aihf new handoff`");

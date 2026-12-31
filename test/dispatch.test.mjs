@@ -166,6 +166,13 @@ test("the README workflow works in a new workspace and rejects the empty handoff
   update(root, name, "Describe a condition that can be checked", "The page shows an address");
   assert.equal(run(root, "validate", "--strict").status, 0);
   assert.equal(run(root, "dispatch", "T-0002", "--dry-run").status, 0);
-  assert.equal(run(root, "new", "handoff", "--task", "T-0002", "--from", "codex", "--to", "claude").status, 0);
+  const made = run(root, "new", "handoff", "--task", "T-0002", "--from", "codex", "--to", "claude");
+  assert.equal(made.status, 0);
+  assert.match(made.stdout, /H-0001\.md\r?\n$/, "stdout holds only the path");
+  assert.match(made.stderr, /fill in the five sections/);
   assert.equal(run(root, "validate", ".", "--strict").status, 1);
+  const body = readFileSync(file(root, "handoffs/H-0001.md"), "utf8");
+  writeFileSync(file(root, "handoffs/H-0001.md"), body.replace(/^(## .*)$/gm, "$1\nfilled"));
+  assert.equal(run(root, "validate", ".", "--strict").status, 0);
+  assert.equal(run(root, "status").status, 0);
 });
