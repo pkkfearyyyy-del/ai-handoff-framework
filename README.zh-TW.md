@@ -43,6 +43,8 @@ npx github:pkkfearyyyy-del/ai-handoff-framework status
 
 > 開工前先讀 `.handoff/`，停下來之前寫一份交接。
 
+先把這些合併進 `main`，再試 `guard`。它讀的是 `main` 上的規則，`main` 還沒有規則時只會提醒並通過。想在自己的電腦上試，就在分支上提交改動，再執行 `aihf guard --base main --branch codex/try`。`origin/main` 要有遠端才能用。
+
 想直接打 `aihf`，就安裝[發行版](https://github.com/pkkfearyyyy-del/ai-handoff-framework/releases)附的檔案：
 
 ```sh

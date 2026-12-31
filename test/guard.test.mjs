@@ -154,7 +154,10 @@ test("a missing policy is a warning; a broken one, an unknown base or role stops
   assert.throws(() => guard(root, { base: "main", role: "codex" }), /invalid/);
   rmSync(join(root, ".handoff"), { recursive: true });
   commit();
-  assert.deepEqual(codes(guard(root, { base: "main", role: "codex" })), ["guard.no-policy .handoff/roles.yaml"]);
+  const none = guard(root, { base: "main", role: "codex" });
+  assert.deepEqual(codes(none), ["guard.no-policy .handoff/roles.yaml"]);
+  assert.match(none.issues[0].message, /no path was checked. Merge .handoff\/ into that branch first/);
+  assert.throws(() => guard(root, { base: "origin/main" }), /--base main works without a remote/);
 });
 
 test("CLI exit codes and annotations", () => {

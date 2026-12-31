@@ -43,6 +43,8 @@ Then add one line to `AGENTS.md`:
 
 > Read `.handoff/` before starting. Write a handoff before stopping.
 
+Merge both into `main` before you try `guard`. It reads the rules from there, and passes with a warning while `main` has none. To try it on your own computer, commit your change on a branch and run `aihf guard --base main --branch codex/try`. `origin/main` needs a remote.
+
 For the shorter `aihf` command used below, install the file attached to a [release](https://github.com/pkkfearyyyy-del/ai-handoff-framework/releases):
 
 ```sh

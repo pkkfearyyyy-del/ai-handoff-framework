@@ -10,6 +10,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - `validate` warns with `task.acceptance-placeholder` while a new task still has its template acceptance. `status` does not mark it `[ready]` and `dispatch` refuses it (#13).
 - `new task` and `new handoff` say what to fill in next, and the README shows those steps between the commands (#14).
 - `status` points out when the latest handoff names somebody other than the task file does, also as `handed_to` in JSON (#15).
+- `guard` says what to do when the base is unknown or has no `.handoff/` yet, and the README explains how to try it locally (#16).
 
 ## [0.1.0]
 

@@ -88,7 +88,7 @@ export function guard(dir: string, o: { base: string; role?: string; branch?: st
   try {
     base = commit(o.base);
   } catch {
-    throw new Error(`unknown base "${o.base}". In GitHub Actions, check out with fetch-depth: 0`);
+    throw new Error(`unknown base "${o.base}". On your computer, --base main works without a remote. In GitHub Actions, check out with fetch-depth: 0`);
   }
   const rolesFile = ".handoff/roles.yaml";
   const issues: Issue[] = [];
@@ -96,7 +96,7 @@ export function guard(dir: string, o: { base: string; role?: string; branch?: st
   const done = (roles: string[], files: number): GuardResult => ({ ok: !issues.some((i) => i.level === "error"), roles, files, issues });
 
   if (!git(top, ["ls-tree", "--name-only", base, "--", inRepo(rolesFile)]).trim()) {
-    note("warning", "guard.no-policy", rolesFile, `${o.base} has no ${rolesFile}, so there is nothing to compare with`);
+    note("warning", "guard.no-policy", rolesFile, `${o.base} has no ${rolesFile}, so no path was checked. Merge .handoff/ into that branch first`);
     return done([], 0);
   }
   const roles = policy(git(top, ["show", `${base}:${inRepo(rolesFile)}`]));
