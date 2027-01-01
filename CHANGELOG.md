@@ -16,6 +16,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - The README and `dispatch` say that you paste the text into the agent yourself (#19).
 
 ### Fixed
+- `validate` and `init` use `--dir` instead of ignoring it, and refuse two directories (#23).
 - The build uses the types of Node.js 20, the oldest supported version, so it refuses APIs that only newer versions have (#22).
 
 ## [0.1.0]

@@ -31,6 +31,8 @@ Usage:
   aihf new handoff --task T-0001 --from r --to r [--date YYYY-MM-DD] [--dir d]
   aihf --version
 
+[dir] may also be written as --dir <dir>.
+
 Without a directory, every command except init looks for .handoff/ in this folder and the folders above it,
 up to the top of the Git repository.
 
@@ -222,7 +224,8 @@ async function main(argv: string[]): Promise<number> {
       return report.passed === report.total ? 0 : 1;
     }
     case "init": {
-      const r = init(resolve(rest[0] ?? "."));
+      if (rest.length > 1 || (rest.length && values.dir)) fail("init accepts one directory");
+      const r = init(resolve(rest[0] ?? values.dir ?? "."));
       console.log(r.message);
       if (r.created) {
         console.log("next: edit .handoff/roles.yaml, then run `aihf validate`");
@@ -233,7 +236,8 @@ async function main(argv: string[]): Promise<number> {
     }
     case "validate": {
       if (values.json && values.github) fail("choose --json or --github");
-      const dir = rest[0] ?? findRoot(".", true);
+      if (rest.length > 1 || (rest.length && values.dir)) fail("validate accepts one directory");
+      const dir = rest[0] ?? values.dir ?? findRoot(".", true);
       const result = validate(resolve(dir));
       const errors = result.issues.filter((i) => i.level === "error").length;
       const warnings = result.issues.length - errors;
