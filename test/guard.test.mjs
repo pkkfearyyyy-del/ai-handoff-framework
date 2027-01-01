@@ -69,7 +69,7 @@ test("a role may change its own paths and nothing else", () => {
   write("site/index.html");
   write("docs/a.md");
   commit();
-  assert.deepEqual(guard(root, { base: "main", role: "codex" }), { ok: true, roles: ["codex"], files: 2, issues: [] });
+  assert.deepEqual(guard(root, { base: "main", role: "codex" }), { ok: true, roles: ["codex"], files: 2, uncommitted: 0, issues: [] });
   write("package.json");
   write("site/legal/new.html");
   commit();
@@ -145,7 +145,7 @@ test("only the branch's own changes count, also for a project in a subfolder", (
   git("switch", "-q", "work");
   writeFileSync(join(top, "outside.txt"), "x");
   commit();
-  assert.deepEqual(guard(root, { base: "main", role: "codex" }), { ok: true, roles: ["codex"], files: 1, issues: [] });
+  assert.deepEqual(guard(root, { base: "main", role: "codex" }), { ok: true, roles: ["codex"], files: 1, uncommitted: 0, issues: [] });
 });
 
 test("a missing policy is a warning; a broken one, an unknown base or role stops the check", () => {
@@ -179,6 +179,25 @@ test("CLI exit codes and annotations", () => {
   assert.equal(run("guard", "--base", "main", "--strict").status, 1);
   assert.equal(run("guard").status, 2);
   assert.equal(run("guard", "--base", "nope").status, 2);
+});
+
+test("uncommitted changes are counted and never look like a pass", () => {
+  const { top, root, write, commit } = repo({}, "app");
+  const run = (...a) => spawnSync(process.execPath, [CLI, "guard", "--base", "main", "--role", "codex", ...a], { cwd: root, encoding: "utf8" });
+  assert.equal(run().stdout, "! no committed change since main, so nothing was checked\n");
+  write("package.json");
+  write("new folder/a.txt");
+  writeFileSync(join(top, "outside.txt"), "x");
+  const out = run();
+  assert.equal(out.status, 0);
+  assert.doesNotMatch(out.stdout, /✓/);
+  assert.match(out.stdout, /! 2 uncommitted files were not checked/);
+  assert.equal(JSON.parse(run("--json").stdout).uncommitted, 2);
+  write("site/a.html");
+  commit();
+  write("site/b.html");
+  assert.match(run("--role", "claude").stdout, /✓ claude changed 3 files[^]*! 1 uncommitted files were not checked/);
+  assert.equal(run("--role", "claude", "--strict").status, 1, "claude has no limits");
 });
 
 test("status --stale lists started work that has not moved", () => {

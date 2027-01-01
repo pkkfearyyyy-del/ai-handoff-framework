@@ -9,6 +9,8 @@ export interface GuardResult {
   /** Roles the change was checked against. Empty when nothing identified an agent. */
   roles: string[];
   files: number;
+  /** Files in the working tree that differ from the last commit. They are not checked. */
+  uncommitted: number;
   issues: Issue[];
 }
 
@@ -93,7 +95,8 @@ export function guard(dir: string, o: { base: string; role?: string; branch?: st
   const rolesFile = ".handoff/roles.yaml";
   const issues: Issue[] = [];
   const note = (level: Issue["level"], code: string, file: string, message: string) => issues.push({ level, code, file, message });
-  const done = (roles: string[], files: number): GuardResult => ({ ok: !issues.some((i) => i.level === "error"), roles, files, issues });
+  const uncommitted = git(root, ["status", "--porcelain", "--no-renames", "--untracked-files=all", "-z", "--", "."]).split("\0").filter(Boolean).length;
+  const done = (roles: string[], files: number): GuardResult => ({ ok: !issues.some((i) => i.level === "error"), roles, files, uncommitted, issues });
 
   if (!git(top, ["ls-tree", "--name-only", base, "--", inRepo(rolesFile)]).trim()) {
     note("warning", "guard.no-policy", rolesFile, `${o.base} has no ${rolesFile}, so no path was checked. Merge .handoff/ into that branch first`);
