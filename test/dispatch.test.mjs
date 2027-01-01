@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,6 +73,21 @@ test("same-day handoffs use numeric id, not filename order or file timestamps", 
   assert.equal(statusRows(ws).at(-1).latest, out.latest);
   assert.match(out.prompt, /marker-H-10/);
   assert.doesNotMatch(out.prompt, /marker-H-9|courtyard/);
+});
+
+test("status says when the latest handoff names somebody the task file does not", () => {
+  const root = fixture();
+  const row = () => statusRows(inspect(root)).at(-1);
+  assert.equal(row().handed_to, null);
+  update(root, handoff, "to: codex", "to: claude");
+  assert.deepEqual([row().next, row().handed_to], ["codex", "claude"]);
+  assert.match(run(root, "status").stdout, /H-0003 hands this to claude, but the task file still names codex.*or write a new handoff if it was sent back/);
+  assert.equal(run(root, "status").status, 0);
+  update(root, work, "status: in_progress", "status: review");
+  assert.deepEqual([row().next, row().handed_to], ["claude", null]);
+  update(root, handoff, "to: claude", "to: codex");
+  update(root, work, "status: review", "status: cancelled");
+  assert.equal(row().handed_to, null);
 });
 
 test("write permission, missing skills and incomplete dependencies block together without disclosing the prompt", () => {
@@ -159,7 +174,20 @@ test("the README workflow works in a new workspace and rejects the empty handoff
   const root = mkdtempSync(join(tmpdir(), "new café "));
   assert.equal(run(root, "init").status, 0);
   assert.equal(run(root, "new", "task", "新增聯絡頁", "--owner", "codex", "--reviewer", "claude").status, 0);
+  assert.equal(run(root, "validate", "--strict").status, 1);
+  assert.doesNotMatch(run(root, "status").stdout, /\[ready\]/);
+  assert.match(run(root, "dispatch", "T-0002", "--dry-run").stderr, /dispatch\.acceptance/);
+  const name = "tasks/" + readdirSync(file(root, "tasks")).find((f) => f.startsWith("T-0002"));
+  update(root, name, "Describe a condition that can be checked", "The page shows an address");
+  assert.equal(run(root, "validate", "--strict").status, 0);
   assert.equal(run(root, "dispatch", "T-0002", "--dry-run").status, 0);
-  assert.equal(run(root, "new", "handoff", "--task", "T-0002", "--from", "codex", "--to", "claude").status, 0);
+  const made = run(root, "new", "handoff", "--task", "T-0002", "--from", "codex", "--to", "claude");
+  assert.equal(made.status, 0);
+  assert.match(made.stdout, /H-0001\.md\r?\n$/, "stdout holds only the path");
+  assert.match(made.stderr, /fill in the five sections/);
   assert.equal(run(root, "validate", ".", "--strict").status, 1);
+  const body = readFileSync(file(root, "handoffs/H-0001.md"), "utf8");
+  writeFileSync(file(root, "handoffs/H-0001.md"), body.replace(/^(## .*)$/gm, "$1\nfilled"));
+  assert.equal(run(root, "validate", ".", "--strict").status, 0);
+  assert.equal(run(root, "status").status, 0);
 });

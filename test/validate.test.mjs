@@ -218,6 +218,11 @@ test("new task and handoff get the next ids and validate once filled", () => {
   init(root);
   const t = newTask(root, "Add a contact page!", { owner: "claude", reviewer: "codex" });
   assert.match(t, /T-0002-add-a-contact-page\.md$/);
+  assert.deepEqual(validate(root).issues.map((i) => [i.level, i.code]), [["warning", "task.acceptance-placeholder"]]);
+  const text = readFileSync(t, "utf8");
+  writeFileSync(t, text.replace("status: assigned", "status: cancelled"));
+  assert.deepEqual(validate(root).issues, [], "a cancelled task needs no conditions");
+  writeFileSync(t, text.replace("Describe a condition that can be checked", "The page shows an address"));
   const h = newHandoff(root, { task: "T-0002", from: "claude", to: "codex", date: "2026-12-18" });
   assert.match(h, /H-0001\.md$/);
   // empty sections must fail until filled
@@ -228,7 +233,31 @@ test("new task and handoff get the next ids and validate once filled", () => {
 
 test("slugify", () => {
   assert.equal(slugify("Café Menu — v2!"), "cafe-menu-v2");
-  assert.equal(slugify("營業時間"), "task");
+  assert.equal(slugify("新增「聯絡」頁！"), "新增-聯絡-頁");
+  assert.equal(slugify("한국어 ガイド"), "한국어-ガイド");
+  assert.equal(slugify("../a/b\\c:d"), "a-b-c-d");
+  assert.equal(slugify("🎉"), "task");
+  assert.equal([...slugify("𠮷".repeat(60))].length, 48);
+});
+
+test("new refuses roles and tasks that do not exist, and writes nothing", () => {
+  const root = tmp();
+  init(root);
+  const run = (...a) => spawnSync(process.execPath, [CLI, "new", ...a, "--dir", root], { encoding: "utf8" });
+  const before = validate(root).counts;
+  for (const [args, expected] of [
+    [["task", "X", "--owner", "nobody"], /--owner "nobody" is not a role.*owner, claude, codex/],
+    [["task", "X", "--owner", "codex", "--reviewer", "nobody"], /--reviewer "nobody"/],
+    [["handoff", "--task", "T-0001", "--from", "codex", "--to", "nobody"], /--to "nobody"/],
+    [["handoff", "--task", "T-0099", "--from", "codex", "--to", "claude"], /no task T-0099.*or its file is broken/],
+  ]) {
+    const r = run(...args);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, expected);
+  }
+  assert.deepEqual(validate(root).counts, before);
+  assert.match(run("task", "新增聯絡頁", "--owner", "codex").stdout, /T-0002-新增聯絡頁\.md/);
+  assert.equal(run("handoff", "--task", "T-0002", "--from", "codex", "--to", "claude").status, 0);
 });
 
 test("CLI exit codes and JSON output", () => {

@@ -1,4 +1,5 @@
 # Who is on this project and what each member may do.
+# Without write_paths or deny_paths, an agent that can write may change every file except this one.
 # Spec: https://github.com/pkkfearyyyy-del/ai-handoff-framework/blob/main/SPEC.md
 spec: "0.1"
 project: my-project
@@ -17,7 +18,7 @@ roles:
     runner: codex
     title: Implementer and reviewer
     can: [read, write, open_pr, review]
-    # Remove the # to limit what this agent may change. `aihf guard` checks it on every pull request.
+    # Remove the # and use your own folders to limit what this agent may change. `aihf guard` checks it.
     # write_paths: ["src/**", "docs/**", ".handoff/**"]
     # deny_paths: [".github/"]
   - id: gemini

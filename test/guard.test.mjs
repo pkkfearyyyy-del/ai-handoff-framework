@@ -78,6 +78,26 @@ test("a role may change its own paths and nothing else", () => {
   assert.deepEqual([...new Set(guard(root, { base: "main", role: "reader" }).issues.map((i) => i.code))], ["guard.write"]);
 });
 
+test("an agent without path limits passes with a warning that says so", () => {
+  const { root, git, write, commit } = repo();
+  write("package.json");
+  commit();
+  const open = guard(root, { base: "main", role: "claude" });
+  assert.deepEqual([open.ok, codes(open)], [true, ["guard.no-limits .handoff/roles.yaml"]]);
+  assert.deepEqual(codes(guard(root, { base: "main", role: "owner" })), [], "a person needs no limits");
+  assert.ok(!codes(guard(root, { base: "main", role: "reader" })).some((c) => c.startsWith("guard.no-limits")), "a reader cannot write at all");
+  git("switch", "-q", "main");
+  write(".handoff/roles.yaml", ROLES.replace(/(runner: claude-code\n.*\n)/, "$1    deny_paths: []\n"));
+  commit();
+  git("switch", "-q", "work");
+  assert.deepEqual(codes(guard(root, { base: "main", role: "claude" })), ["guard.no-limits .handoff/roles.yaml"], "an empty deny_paths limits nothing");
+  git("switch", "-q", "main");
+  write(".handoff/roles.yaml", ROLES.replace(/(runner: claude-code\n.*\n)/, '$1    write_paths: ["**"]\n'));
+  commit();
+  git("switch", "-q", "work");
+  assert.deepEqual(codes(guard(root, { base: "main", role: "claude" })), [], "** says that no limit is intended");
+});
+
 test("a branch cannot widen its own permissions", () => {
   const { root, write, commit } = repo();
   write(".handoff/roles.yaml", ROLES.replace('["site/**", "docs/*.md", ".handoff/**"]', '["**"]').replace(/ +deny_paths.*\n/, ""));
@@ -106,6 +126,7 @@ test("the agent comes from the branch name or a new handoff, and a handoff canno
     const r = guard(root, { base: "main", branch });
     assert.deepEqual([r.ok, r.roles, codes(r)], [true, [], ["guard.no-role .handoff/roles.yaml"]], branch);
   }
+  assert.match(guard(root, { base: "main", branch: "codx/fix" }).issues[0].message, /no path was checked.*"codx\/fix".*Agents: codex, claude, reader/);
   write(".handoff/handoffs/H-0001.md", HANDOFF("owner"));
   commit();
   assert.deepEqual(guard(root, { base: "main" }).roles, []);
@@ -138,7 +159,10 @@ test("a missing policy is a warning; a broken one, an unknown base or role stops
   assert.throws(() => guard(root, { base: "main", role: "codex" }), /invalid/);
   rmSync(join(root, ".handoff"), { recursive: true });
   commit();
-  assert.deepEqual(codes(guard(root, { base: "main", role: "codex" })), ["guard.no-policy .handoff/roles.yaml"]);
+  const none = guard(root, { base: "main", role: "codex" });
+  assert.deepEqual(codes(none), ["guard.no-policy .handoff/roles.yaml"]);
+  assert.match(none.issues[0].message, /no path was checked. Merge .handoff\/ into that branch first/);
+  assert.throws(() => guard(root, { base: "origin/main" }), /--base main works without a remote/);
 });
 
 test("CLI exit codes and annotations", () => {

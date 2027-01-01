@@ -119,7 +119,7 @@ Free-form notes, context and links.
 | `status` | yes | `open`, `assigned`, `in_progress`, `review`, `done`, `blocked`, `cancelled`. |
 | `owner` | from `assigned` on | Role id doing the work. |
 | `reviewer` | from `review` on | Role id accepting the work. |
-| `acceptance` | yes | Non-empty list of checkable conditions. |
+| `acceptance` | yes | Non-empty list of checkable conditions. The reference CLI warns while the text from `aihf new task` is still there (`task.acceptance-placeholder`). |
 | `depends_on` | no | Task ids. MUST exist; MUST NOT form a cycle. |
 | `skills` | no | Skill names under `.handoff/skills/` (or installed elsewhere). |
 
@@ -200,10 +200,11 @@ The reference CLI accepts a project root or the `.handoff` directory. It rejects
 | `dispatch.status` | Only `assigned` and `in_progress` tasks are eligible. |
 | `dispatch.owner` | The task has no owner. |
 | `dispatch.write` | The owner lacks the write action. |
+| `dispatch.acceptance` | The acceptance still has the text from `aihf new task`. |
 | `dispatch.dependency` | A direct dependency has a status other than `done`. Even a cancelled prerequisite needs a decision before starting new work. |
 | `dispatch.skill` | A listed skill is unavailable locally. External skills may still pass validation with a warning. |
 
-The preview contains the task, the owner's declared action and path constraints, each requested skill once in task order, and the latest handoff for that task. Compare dates first, then the numeric part of the handoff id. An equal number uses the id string to break the tie. Status summaries omit bodies. The CLI treats the checkout as stable while reading. Preview text is untrusted input for a human to inspect before use.
+The preview contains the task, the owner's declared action and path constraints, each requested skill once in task order, and the latest handoff for that task. Compare dates first, then the numeric part of the handoff id. An equal number uses the id string to break the tie. Status summaries omit bodies. The task file decides who acts next. When the latest handoff of an unfinished task names somebody else, `status` says so (`handed_to` in JSON). The CLI treats the checkout as stable while reading. Preview text is untrusted input for a human to inspect before use.
 
 ### 6.3 Checking a change
 
@@ -215,6 +216,7 @@ The preview contains the task, the owner's declared action and path constraints,
 | `guard.policy` | error | An agent changes `.handoff/roles.yaml`. |
 | `guard.denied-path` | error | The file matches `deny_paths`. |
 | `guard.outside-paths` | error | The role has `write_paths` and none matches. |
+| `guard.no-limits` | warning | The agent can write and has no `write_paths`, and `deny_paths` is absent or empty. `write_paths: ["**"]` says that this is intended. |
 | `guard.no-role` | warning | No agent was identified, so no path was checked. |
 | `guard.no-policy` | warning | The base has no `roles.yaml`. |
 

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
+import { PLACEHOLDER_ACCEPTANCE } from "./model.js";
 
 function nextNumber(dir: string, prefix: "T" | "H"): string {
   let max = 0;
@@ -17,11 +18,13 @@ export function slugify(title: string): string {
   const slug = title
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48)
-    .replace(/-+$/g, "");
-  return slug || "task";
+    // Drop accents from Latin letters only. In other scripts a mark can change the word.
+    .replace(/(\p{Script=Latin})\p{Mn}+/gu, "$1")
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+  // Cut between characters, never inside one.
+  return [...slug].slice(0, 48).join("").replace(/-+$/g, "") || "task";
 }
 
 function frontMatter(data: Record<string, unknown>): string {
@@ -35,7 +38,7 @@ export function newTask(root: string, title: string, opts: { owner?: string; rev
   const data: Record<string, unknown> = { id, title, status: opts.owner ? "assigned" : "open" };
   if (opts.owner) data.owner = opts.owner;
   if (opts.reviewer) data.reviewer = opts.reviewer;
-  data.acceptance = ["Describe a condition that can be checked"];
+  data.acceptance = [PLACEHOLDER_ACCEPTANCE];
   const file = join(dir, `${id}-${slugify(title)}.md`);
   writeFileSync(file, `${frontMatter(data)}\nContext, links and notes.\n`, { flag: "wx" });
   return file;

@@ -4,6 +4,20 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
+### Added
+- `guard` warns with `guard.no-limits` when an agent that can write has no path limits, and the README says to set `write_paths` after `init` (#11).
+- The action input `guard-strict` fails a pull request when `guard` only warns, for example because no agent was recognised. The warning now names the branch and the known agents (#12).
+- `validate` warns with `task.acceptance-placeholder` while a new task still has its template acceptance. `status` does not mark it `[ready]` and `dispatch` refuses it (#13).
+- `new task` and `new handoff` say what to fill in next, and the README shows those steps between the commands (#14).
+- `status` points out when the latest handoff names somebody other than the task file does, also as `handed_to` in JSON (#15).
+- `guard` says what to do when the base is unknown or has no `.handoff/` yet, and the README explains how to try it locally (#16).
+- Without a directory, commands other than `init` look for `.handoff/` in the folders above, up to the top of the Git repository (#17).
+- `new task` and `new handoff` refuse roles and tasks that do not exist, and a folder without `.handoff/`. File names keep letters of every script, so `新增聯絡頁` no longer becomes `task` (#18).
+- The README and `dispatch` say that you paste the text into the agent yourself (#19).
+
+### Fixed
+- The build uses the types of Node.js 20, the oldest supported version, so it refuses APIs that only newer versions have (#22).
+
 ## [0.1.0]
 
 First release. The file format may still change before 1.0.

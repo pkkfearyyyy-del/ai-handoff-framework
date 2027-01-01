@@ -8,7 +8,10 @@ inputs:
     description: Folder that contains .handoff/
     default: "."
   strict:
-    description: Treat validation warnings as failures
+    description: Treat validation warnings as failures. Does not change guard, see guard-strict.
+    default: "false"
+  guard-strict:
+    description: Also fail when guard only warns, for example when no agent is identified or the agent has no path limits. Pull requests by people then fail too, unless role is set.
     default: "false"
   base:
     description: Base ref such as origin/main. When set, the files a pull request changed are compared with its agent's write_paths and deny_paths. Needs a checkout with fetch-depth 0.
@@ -44,9 +47,11 @@ runs:
         DIRECTORY: ${{ inputs.directory }}
         BASE: ${{ inputs.base }}
         ROLE: ${{ inputs.role }}
+        GUARD_STRICT: ${{ inputs.guard-strict }}
         BRANCH: ${{ github.head_ref }}
       run: |
         args=(guard --github "--base=$BASE")
+        [ "$GUARD_STRICT" = "true" ] && args+=(--strict)
         [ -n "$ROLE" ] && args+=("--role=$ROLE")
         [ -n "$BRANCH" ] && args+=("--branch=$BRANCH")
         node "$AIHF" "${args[@]}" -- "$DIRECTORY"

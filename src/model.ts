@@ -25,6 +25,12 @@ export const TASK_STATUSES = [
   "cancelled",
 ] as const;
 
+/** What `new task` writes until somebody says what the task must achieve. */
+export const PLACEHOLDER_ACCEPTANCE = "Describe a condition that can be checked";
+
+export const hasPlaceholder = (acceptance: unknown): boolean =>
+  Array.isArray(acceptance) && acceptance.some((a) => typeof a === "string" && a.trim() === PLACEHOLDER_ACCEPTANCE);
+
 export const HANDOFF_SECTIONS = ["Goal", "Done", "Verification", "Open issues", "Next"] as const;
 
 export interface Role {

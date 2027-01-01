@@ -34,9 +34,16 @@ npx github:pkkfearyyyy-del/ai-handoff-framework init
 npx github:pkkfearyyyy-del/ai-handoff-framework status
 ```
 
-`init` adds a `.handoff/` folder and changes nothing else. Edit `.handoff/roles.yaml` so it lists the agents you use, then add one line to `AGENTS.md`:
+`init` adds a `.handoff/` folder and changes nothing else. In `.handoff/roles.yaml`:
+
+1. List the agents you use.
+2. Set `write_paths` for each agent that can write, as in the example above. The starter file has these lines commented out. Until you set them, the agent may change every file except `roles.yaml`, and `guard` only warns.
+
+Then add one line to `AGENTS.md`:
 
 > Read `.handoff/` before starting. Write a handoff before stopping.
+
+Merge both into `main` before you try `guard`. It reads the rules from there, and passes with a warning while `main` has none. To try it on your own computer, commit your change on a branch and run `aihf guard --base main --branch codex/try`. `origin/main` needs a remote.
 
 For the shorter `aihf` command used below, install the file attached to a [release](https://github.com/pkkfearyyyy-del/ai-handoff-framework/releases):
 
@@ -64,7 +71,9 @@ jobs:
           base: origin/${{ github.base_ref }}
 ```
 
-The action knows the agent from the branch name (`codex/fix-menu` is `codex`) or from the handoff that the pull request adds. Set `role` to name it yourself. Pull requests by people pass with a note.
+The action knows the agent from the branch name (`codex/fix-menu` is `codex`) or from the handoff that the pull request adds. Set `role` to name it yourself.
+
+When no agent is recognised, no path is checked and the pull request passes with a warning. That covers pull requests by people, and also a misspelled branch such as `codx/fix-menu`. `strict` only applies to `validate`. If only agents open pull requests, set `guard-strict: "true"` to fail on these warnings as well. That input is newer than v0.1.0, so it needs a later release.
 
 Both names are written by the agent. This catches an agent that wanders outside its task, not one that sets out to cheat. An agent that can push a branch can also edit this workflow, so make the check required and put `.github/` under [code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 
@@ -77,16 +86,25 @@ Both names are written by the agent. This catches an agent that wanders outside 
 | [handoffs/](examples/demo-cafe-website/.handoff/handoffs) | What changed, what was checked and who acts next? |
 | [skills/](examples/demo-cafe-website/.handoff/skills) | Which written instructions travel with the task? |
 
+`init` already made T-0001, so your first task is T-0002. `new` prints the file it made. Fill that file in before the next command:
+
 ```sh
 aihf new task "Add a contact page" --owner codex --reviewer claude
+# edit the task: replace the acceptance text with conditions that can be checked
 aihf status                         # who acts next and what blocks the rest
 aihf dispatch T-0002 --dry-run      # exactly what the agent would be told
 aihf new handoff --task T-0002 --from codex --to claude
+# edit the handoff: fill in all five sections
+# edit the task: set status to review, so that it is claude's turn
 aihf validate --strict              # empty sections, self-review and loops fail
 aihf status --stale 7               # started work that has not moved for a week
 ```
 
-A handoff must say what was done, how it was checked, what is still open and who acts next. Agents cannot hold merge, release, spending, deletion or outside messages unless you change the policy. Nobody accepts their own work. `dispatch` prints text only. It does not start an agent.
+A handoff does not change the task file. `status` reads whose turn it is from the task, and points out when the latest handoff names somebody else. When a reviewer sends work back, they write a handoff too.
+
+A handoff must say what was done, how it was checked, what is still open and who acts next. Agents cannot hold merge, release, spending, deletion or outside messages unless you change the policy. Nobody accepts their own work.
+
+`dispatch` prints text only. It does not start an agent, and for now it always needs `--dry-run`. Read the text, then paste it into the agent that owns the task.
 
 The [café example](examples/demo-cafe-website) is a small team's record with one task ready and one refused.
 

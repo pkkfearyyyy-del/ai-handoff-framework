@@ -44,7 +44,7 @@ Handoff 規格是一種以檔案為基礎的小格式，讓多個 AI（以及它
 
 ## 3. 任務：`.handoff/tasks/T-編號-名稱.md`
 
-必填：`id`、`title`、`status`、`acceptance`（驗收條件清單，不可為空）。
+必填：`id`、`title`、`status`、`acceptance`（驗收條件清單，不可為空）。還留著 `new task` 的範本文字時會提醒，也不能派工。
 
 - 狀態：`open` → `assigned` → `in_progress` → `review` → `done`，另有 `blocked`、`cancelled`。
 - 從 `assigned` 起必須有 `owner`；從 `review` 起必須有 `reviewer`。
@@ -75,7 +75,7 @@ Handoff 規格是一種以檔案為基礎的小格式，讓多個 AI（以及它
 
 ## 7. 本機派工預覽
 
-`status` 與 `dispatch --dry-run` 共用相同條件。任務要處於 `assigned` 或 `in_progress`，負責人具備寫入權限、前置工作全數為 `done` 且指定技能都在本機，才會產生預覽。即使前置工作已取消，也要先釐清依賴關係。進入複審後，清單的 `next` 會指向驗收者。
+`status` 與 `dispatch --dry-run` 共用相同條件。任務要處於 `assigned` 或 `in_progress`，負責人具備寫入權限、前置工作全數為 `done` 且指定技能都在本機，才會產生預覽。即使前置工作已取消，也要先釐清依賴關係。進入複審後，清單的 `next` 會指向驗收者。輪到誰以任務檔為準，最新的交接寫的是別人時，`status` 會提醒（JSON 的 `handed_to`）。
 
 交接只取同一任務最新的一份，先比日期，同日再比編號的數值。檢查器會拒絕連結檔、巢狀權限或依賴清單及無效日期。詳細代碼見[英文規格第六節](../SPEC.md#62-local-previews)。
 
@@ -83,6 +83,6 @@ Handoff 規格是一種以檔案為基礎的小格式，讓多個 AI（以及它
 
 ## 8. 檢查一次改動
 
-`guard --base origin/main` 會把分支改過的檔案和角色的路徑逐一比對。角色依序看 `--role`、`--branch` 斜線前面的名稱、這次新增的交接裡的 `from`。交接寫 `from` 某個人不算數，因為誰都能這樣寫。搬移檔案算成刪一個、加一個。認不出是哪個 AI 時只提醒，不會失敗。代碼見[英文規格 6.3](../SPEC.md#63-checking-a-change)。
+`guard --base origin/main` 會把分支改過的檔案和角色的路徑逐一比對。角色依序看 `--role`、`--branch` 斜線前面的名稱、這次新增的交接裡的 `from`。交接寫 `from` 某個人不算數，因為誰都能這樣寫。搬移檔案算成刪一個、加一個。認不出是哪個 AI，或那個 AI 沒有設定任何路徑限制時，只提醒，不會失敗。代碼見[英文規格 6.3](../SPEC.md#63-checking-a-change)。
 
 `status --stale 7` 會列出 7 天沒有任何提交的進行中和複審中任務。

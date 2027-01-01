@@ -88,7 +88,7 @@ export function guard(dir: string, o: { base: string; role?: string; branch?: st
   try {
     base = commit(o.base);
   } catch {
-    throw new Error(`unknown base "${o.base}". In GitHub Actions, check out with fetch-depth: 0`);
+    throw new Error(`unknown base "${o.base}". On your computer, --base main works without a remote. In GitHub Actions, check out with fetch-depth: 0`);
   }
   const rolesFile = ".handoff/roles.yaml";
   const issues: Issue[] = [];
@@ -96,7 +96,7 @@ export function guard(dir: string, o: { base: string; role?: string; branch?: st
   const done = (roles: string[], files: number): GuardResult => ({ ok: !issues.some((i) => i.level === "error"), roles, files, issues });
 
   if (!git(top, ["ls-tree", "--name-only", base, "--", inRepo(rolesFile)]).trim()) {
-    note("warning", "guard.no-policy", rolesFile, `${o.base} has no ${rolesFile}, so there is nothing to compare with`);
+    note("warning", "guard.no-policy", rolesFile, `${o.base} has no ${rolesFile}, so no path was checked. Merge .handoff/ into that branch first`);
     return done([], 0);
   }
   const roles = policy(git(top, ["show", `${base}:${inRepo(rolesFile)}`]));
@@ -132,10 +132,18 @@ export function guard(dir: string, o: { base: string; role?: string; branch?: st
     }
   }
   if (!who.length) {
-    note("warning", "guard.no-role", rolesFile, "no agent identified from --role, the branch name or a new handoff, so no path was checked");
+    const agents = [...roles.values()].filter((r) => r.kind === "agent").map((r) => r.id).join(", ");
+    const start = o.branch ? ` Branch "${o.branch}" does not start with an agent name and a slash.` : "";
+    note("warning", "guard.no-role", rolesFile, `no agent identified from --role, the branch name or a new handoff, so no path was checked.${start} Agents: ${agents || "none"}`);
     return done([], changed.length);
   }
 
+  for (const id of who) {
+    const r = roles.get(id)!;
+    if (r.kind === "agent" && r.can.includes("write") && !r.write_paths && !r.deny_paths?.length) {
+      note("warning", "guard.no-limits", rolesFile, `${id} has no write_paths or deny_paths on ${o.base}, so it may change everything except ${rolesFile}. If that is intended, set write_paths: ["**"]`);
+    }
+  }
   for (const c of changed) {
     const no = who.map((id) => refusal(roles.get(id)!, c.path));
     if (no.every(Boolean)) note("error", no[0]!.code, c.path, no.map((n) => n!.message).join("; "));
