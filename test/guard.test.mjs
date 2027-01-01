@@ -87,6 +87,11 @@ test("an agent without path limits passes with a warning that says so", () => {
   assert.deepEqual(codes(guard(root, { base: "main", role: "owner" })), [], "a person needs no limits");
   assert.ok(!codes(guard(root, { base: "main", role: "reader" })).some((c) => c.startsWith("guard.no-limits")), "a reader cannot write at all");
   git("switch", "-q", "main");
+  write(".handoff/roles.yaml", ROLES.replace(/(runner: claude-code\n.*\n)/, "$1    deny_paths: []\n"));
+  commit();
+  git("switch", "-q", "work");
+  assert.deepEqual(codes(guard(root, { base: "main", role: "claude" })), ["guard.no-limits .handoff/roles.yaml"], "an empty deny_paths limits nothing");
+  git("switch", "-q", "main");
   write(".handoff/roles.yaml", ROLES.replace(/(runner: claude-code\n.*\n)/, '$1    write_paths: ["**"]\n'));
   commit();
   git("switch", "-q", "work");

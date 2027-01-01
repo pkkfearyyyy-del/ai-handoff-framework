@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -21,7 +21,7 @@ test("commands in a subfolder use the project above it, but never leave the Git 
 
   assert.equal(findRoot(sub), top);
   assert.equal(findRoot(join(top, ".handoff")), top);
-  assert.equal(findRoot(TEMPLATE_DIR), TEMPLATE_DIR, "a folder with its own roles.yaml is used as it is");
+  assert.equal(findRoot(TEMPLATE_DIR, true), TEMPLATE_DIR, "validate uses a folder with its own roles.yaml as it is");
   assert.equal(findRoot(other), other, "another repository is not part of this project");
 
   assert.equal(run(sub, "status").status, 0);
@@ -31,4 +31,10 @@ test("commands in a subfolder use the project above it, but never leave the Git 
   assert.ok(!existsSync(join(sub, ".handoff")));
   assert.equal(run(sub, "validate", ".").status, 1, "a named folder is taken literally");
   assert.match(run(other, "validate").stdout, /Run this in your project's folder/);
+
+  writeFileSync(join(sub, "roles.yaml"), "- for: another tool\n");
+  assert.match(run(sub, "new", "task", "X", "--owner", "nobody").stderr, /"nobody" is not a role/);
+  assert.equal(run(sub, "status").status, 0);
+  assert.match(run(other, "new", "task", "X").stderr, /no \.handoff\/ in .*aihf init/);
+  assert.ok(!existsSync(join(sub, ".handoff")) && !existsSync(join(other, ".handoff")), "new never starts a second project");
 });

@@ -140,7 +140,7 @@ export function guard(dir: string, o: { base: string; role?: string; branch?: st
 
   for (const id of who) {
     const r = roles.get(id)!;
-    if (r.kind === "agent" && r.can.includes("write") && !r.write_paths && !r.deny_paths) {
+    if (r.kind === "agent" && r.can.includes("write") && !r.write_paths && !r.deny_paths?.length) {
       note("warning", "guard.no-limits", rolesFile, `${id} has no write_paths or deny_paths on ${o.base}, so it may change everything except ${rolesFile}. If that is intended, set write_paths: ["**"]`);
     }
   }

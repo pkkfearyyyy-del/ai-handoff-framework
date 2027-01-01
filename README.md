@@ -100,7 +100,7 @@ aihf validate --strict              # empty sections, self-review and loops fail
 aihf status --stale 7               # started work that has not moved for a week
 ```
 
-A handoff does not change the task file. `status` reads whose turn it is from the task, and points out when the latest handoff names somebody else.
+A handoff does not change the task file. `status` reads whose turn it is from the task, and points out when the latest handoff names somebody else. When a reviewer sends work back, they write a handoff too.
 
 A handoff must say what was done, how it was checked, what is still open and who acts next. Agents cannot hold merge, release, spending, deletion or outside messages unless you change the policy. Nobody accepts their own work.
 

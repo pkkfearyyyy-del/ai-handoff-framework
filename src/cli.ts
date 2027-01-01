@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { init } from "./init.js";
@@ -146,7 +146,7 @@ async function main(argv: string[]): Promise<number> {
           const actor = t.status === "review" ? t.reviewer : t.owner;
           console.log(`${t.id}  ${t.status}  ${info}: ${actor ?? "-"}  ${t.title}${t.ready ? "  [ready]" : ""}`);
           if (t.handed_to) {
-            console.log(`  ! ${t.latest} hands this to ${t.handed_to}, but the task file still names ${t.next ?? "nobody"}. Update its status, owner or reviewer`);
+            console.log(`  ! ${t.latest} hands this to ${t.handed_to}, but the task file still names ${t.next ?? "nobody"}. Update the task, or write a new handoff if it was sent back`);
           }
           for (const b of t.blockers) {
             if (b.code !== "dispatch.status") console.log(`  [${b.code}] ${b.message}`);
@@ -233,7 +233,7 @@ async function main(argv: string[]): Promise<number> {
     }
     case "validate": {
       if (values.json && values.github) fail("choose --json or --github");
-      const dir = rest[0] ?? findRoot();
+      const dir = rest[0] ?? findRoot(".", true);
       const result = validate(resolve(dir));
       const errors = result.issues.filter((i) => i.level === "error").length;
       const warnings = result.issues.length - errors;
@@ -251,6 +251,7 @@ async function main(argv: string[]): Promise<number> {
     case "new": {
       const root = resolve(values.dir ?? findRoot());
       const kind = rest[0];
+      if (!existsSync(join(root, ".handoff"))) throw new Error(`there is no .handoff/ in ${root}. Run \`aihf init\` in your project's folder first`);
       const ws = inspect(root);
       const knownRole = (option: string, id?: string) => {
         // Without a readable roles.yaml there is nothing to compare with. `validate` reports that.
@@ -270,7 +271,9 @@ async function main(argv: string[]): Promise<number> {
         if (!values.task || !values.from || !values.to) fail("new handoff needs --task, --from and --to");
         knownRole("from", values.from);
         knownRole("to", values.to);
-        if (ws.roles.size && !ws.tasks.has(values.task)) throw new Error(`there is no task ${values.task} in .handoff/tasks`);
+        if (ws.roles.size && !ws.tasks.has(values.task)) {
+          throw new Error(`there is no task ${values.task} in .handoff/tasks, or its file is broken. \`aihf validate\` lists broken files`);
+        }
         console.log(newHandoff(root, { task: values.task, from: values.from, to: values.to, date: values.date }));
         // On stderr, so that a script can still read the path from stdout.
         console.error("next: fill in the five sections. `aihf validate` and `aihf status` fail while one is empty");

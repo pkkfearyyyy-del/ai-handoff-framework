@@ -81,7 +81,7 @@ test("status says when the latest handoff names somebody the task file does not"
   assert.equal(row().handed_to, null);
   update(root, handoff, "to: codex", "to: claude");
   assert.deepEqual([row().next, row().handed_to], ["codex", "claude"]);
-  assert.match(run(root, "status").stdout, /H-0003 hands this to claude, but the task file still names codex/);
+  assert.match(run(root, "status").stdout, /H-0003 hands this to claude, but the task file still names codex.*or write a new handoff if it was sent back/);
   assert.equal(run(root, "status").status, 0);
   update(root, work, "status: in_progress", "status: review");
   assert.deepEqual([row().next, row().handed_to], ["claude", null]);

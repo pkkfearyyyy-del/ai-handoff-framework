@@ -249,7 +249,7 @@ test("new refuses roles and tasks that do not exist, and writes nothing", () => 
     [["task", "X", "--owner", "nobody"], /--owner "nobody" is not a role.*owner, claude, codex/],
     [["task", "X", "--owner", "codex", "--reviewer", "nobody"], /--reviewer "nobody"/],
     [["handoff", "--task", "T-0001", "--from", "codex", "--to", "nobody"], /--to "nobody"/],
-    [["handoff", "--task", "T-0099", "--from", "codex", "--to", "claude"], /no task T-0099/],
+    [["handoff", "--task", "T-0099", "--from", "codex", "--to", "claude"], /no task T-0099.*or its file is broken/],
   ]) {
     const r = run(...args);
     assert.equal(r.status, 2);

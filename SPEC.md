@@ -216,7 +216,7 @@ The preview contains the task, the owner's declared action and path constraints,
 | `guard.policy` | error | An agent changes `.handoff/roles.yaml`. |
 | `guard.denied-path` | error | The file matches `deny_paths`. |
 | `guard.outside-paths` | error | The role has `write_paths` and none matches. |
-| `guard.no-limits` | warning | The agent can write and has neither `write_paths` nor `deny_paths`. `write_paths: ["**"]` says that this is intended. |
+| `guard.no-limits` | warning | The agent can write and has no `write_paths`, and `deny_paths` is absent or empty. `write_paths: ["**"]` says that this is intended. |
 | `guard.no-role` | warning | No agent was identified, so no path was checked. |
 | `guard.no-policy` | warning | The base has no `roles.yaml`. |
 
