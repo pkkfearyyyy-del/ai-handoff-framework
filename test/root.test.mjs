@@ -11,6 +11,21 @@ import { findRoot } from "../dist/root.js";
 const CLI = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 const run = (cwd, ...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8" });
 
+test("init and validate use --dir, and refuse two folders", () => {
+  const top = mkdtempSync(join(tmpdir(), "aihf dir "));
+  const [good, other] = [join(top, "good"), join(top, "other")];
+  mkdirSync(good);
+  mkdirSync(other);
+  init(good);
+  assert.equal(run(good, "validate").status, 0);
+  assert.equal(run(good, "validate", "--dir", other).status, 1, "the named folder has no project");
+  for (const cmd of ["init", "validate"]) assert.equal(run(good, cmd, good, "--dir", other).status, 2);
+  assert.ok(!existsSync(join(other, ".handoff")));
+  assert.equal(run(good, "init", "--dir", other).status, 0);
+  assert.ok(existsSync(join(other, ".handoff", "roles.yaml")));
+  assert.equal(run(good, "validate", "--dir", other).status, 0);
+});
+
 test("commands in a subfolder use the project above it, but never leave the Git repository", () => {
   const top = realpathSync(mkdtempSync(join(tmpdir(), "aihf root ")));
   const sub = join(top, "src", "deep");
