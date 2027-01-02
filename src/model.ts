@@ -55,3 +55,30 @@ export interface Doc {
   data: Record<string, unknown>;
   body: string;
 }
+
+// Compare the numeric suffix without losing precision for long or padded ids.
+export function compareId(a: string, b: string): number {
+  const x = a.slice(2).replace(/^0+/, "");
+  const y = b.slice(2).replace(/^0+/, "");
+  return x.length - y.length || x.localeCompare(y) || a.localeCompare(b);
+}
+
+function compareHandoff(a: Doc, b: Doc): number {
+  return String(a.data.date).localeCompare(String(b.data.date)) ||
+    compareId(String(a.data.id), String(b.data.id));
+}
+
+/** The newest handoff of each task. Another order can be given to compare with. */
+export function latestByTask(handoffs: Doc[], compare = compareHandoff): Map<string, Doc> {
+  const latest = new Map<string, Doc>();
+  for (const handoff of handoffs) {
+    const task = String(handoff.data.task);
+    const prior = latest.get(task);
+    if (!prior || compare(handoff, prior) > 0) latest.set(task, handoff);
+  }
+  return latest;
+}
+
+/** The handoff with the highest number, whatever its date says. */
+export const lastNumbered = (handoffs: Doc[]): Map<string, Doc> =>
+  latestByTask(handoffs, (a, b) => compareId(String(a.data.id), String(b.data.id)));

@@ -184,7 +184,7 @@ test("CLI exit codes and annotations", () => {
 test("uncommitted changes are counted and never look like a pass", () => {
   const { top, root, write, commit } = repo({}, "app");
   const run = (...a) => spawnSync(process.execPath, [CLI, "guard", "--base", "main", "--role", "codex", ...a], { cwd: root, encoding: "utf8" });
-  assert.equal(run().stdout, "! no committed change since main, so nothing was checked\n");
+  assert.equal(run().stdout, "! no committed change in this project since main, so nothing was checked\n");
   write("package.json");
   write("new folder/a.txt");
   writeFileSync(join(top, "outside.txt"), "x");
