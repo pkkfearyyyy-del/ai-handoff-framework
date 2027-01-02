@@ -161,7 +161,9 @@ Who acts next and what they should do.
 | `id` | yes | `H-` followed by digits. Unique. |
 | `task` | yes | An existing task id. |
 | `from`, `to` | yes | Existing role ids. |
-| `date` | yes | ISO date `YYYY-MM-DD`. |
+| `date` | yes | ISO date `YYYY-MM-DD`, the local day of whoever writes the handoff. |
+
+The latest handoff of a task is the one with the latest date, then the highest number (6.2). People in different time zones can disagree about the day, so the reference CLI warns when the highest number of an unfinished task has an earlier date than another handoff (`handoff.date-order`).
 
 ## 5. Skills — `.handoff/skills/<name>/SKILL.md`
 

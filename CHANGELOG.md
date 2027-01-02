@@ -18,6 +18,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 ### Fixed
 - `validate` and `init` use `--dir` instead of ignoring it, and refuse two directories (#23).
 - `guard` says how many uncommitted files it did not check, and no longer prints ✓ when there was no committed change (#24).
+- `new handoff` uses the local date instead of the UTC date. `validate` warns with `handoff.date-order` when a date makes an older handoff count as the latest (#26).
 - The build uses the types of Node.js 20, the oldest supported version, so it refuses APIs that only newer versions have (#22).
 
 ## [0.1.0]

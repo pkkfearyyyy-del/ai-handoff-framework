@@ -60,7 +60,7 @@ Handoff 規格是一種以檔案為基礎的小格式，讓多個 AI（以及它
 4. `## Open issues` 未解問題（沒有就寫 None）
 5. `## Next` 下一位是誰、要做什麼
 
-前置資料：`id`、`task`、`from`、`to`、`date`（YYYY-MM-DD）。
+前置資料：`id`、`task`、`from`、`to`、`date`（YYYY-MM-DD，寫交接的人當地的日期）。單子還沒完成，而編號最大的交接日期比別份早時，`validate` 會提醒，因為這時會把舊的那份當成最新。
 
 ## 5. 技能：`.handoff/skills/名稱/SKILL.md`
 

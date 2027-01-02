@@ -9,6 +9,8 @@ import {
   hasPlaceholder,
   IRREVERSIBLE_ACTIONS,
   Issue,
+  lastNumbered,
+  latestByTask,
   Role,
   RUNNERS,
   SPEC_VERSION,
@@ -358,6 +360,15 @@ export function inspect(root: string): Workspace {
       if (!found) add("error", "handoff.section-missing", file, `${label}: missing "## ${name}" section`);
       else if (!found[1]) add("error", "handoff.section-empty", file, `${label}: "## ${name}" is empty`);
     }
+  }
+
+  // Dates come before numbers, so a date that is a day off makes dispatch show an older handoff.
+  const newest = latestByTask(handoffs);
+  for (const [id, last] of lastNumbered(handoffs)) {
+    const used = newest.get(id)!;
+    if (used === last || !tasks.has(id) || ["done", "cancelled"].includes(String(tasks.get(id)!.data.status))) continue;
+    add("warning", "handoff.date-order", last.file,
+      `${last.data.id} (${last.data.date}) has a higher number but an earlier date than ${used.data.id} (${used.data.date}), so ${used.data.id} counts as the latest for ${id}. Correct the date that is wrong`);
   }
 
   issues.sort((a, b) => (a.level === b.level ? a.file.localeCompare(b.file) : a.level === "error" ? -1 : 1));

@@ -27,6 +27,12 @@ export function slugify(title: string): string {
   return [...slug].slice(0, 48).join("").replace(/-+$/g, "") || "task";
 }
 
+/** Today as the clock of this computer shows it. `toISOString` would give the UTC day. */
+export function localDate(now = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
 function frontMatter(data: Record<string, unknown>): string {
   return `---\n${stringify(data).trimEnd()}\n---\n`;
 }
@@ -51,7 +57,7 @@ export function newHandoff(
   const dir = join(root, ".handoff", "handoffs");
   mkdirSync(dir, { recursive: true });
   const id = nextNumber(dir, "H");
-  const date = opts.date ?? new Date().toISOString().slice(0, 10);
+  const date = opts.date ?? localDate();
   const data = { id, task: opts.task, from: opts.from, to: opts.to, date };
   const body = [
     "## Goal",

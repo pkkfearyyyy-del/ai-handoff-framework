@@ -181,7 +181,7 @@ async function main(argv: string[]): Promise<number> {
       else {
         printIssues(result.issues, dir, values.github);
         const errors = result.issues.filter((i) => i.level === "error").length;
-        if (result.roles.length && !result.files) console.log(`! no committed change since ${values.base}, so nothing was checked`);
+        if (result.roles.length && !result.files) console.log(`! no committed change in this project since ${values.base}, so nothing was checked`);
         else if (result.roles.length) console.log(`${result.ok ? "✓" : "✗"} ${result.roles.join(", ")} changed ${result.files} files, ${errors} not allowed`);
         if (result.uncommitted) console.log(`! ${result.uncommitted} uncommitted files were not checked. Commit them first`);
       }

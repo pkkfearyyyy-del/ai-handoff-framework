@@ -173,6 +173,27 @@ test("handoff needs five non-empty sections and known references", () => {
   ]);
 });
 
+test("a new handoff gets the local day, not the UTC day", () => {
+  const code = `import { localDate } from ${JSON.stringify(new URL("../dist/new.js", import.meta.url).href)};
+    console.log(localDate(new Date("2027-01-02T23:30:00Z")))`;
+  const day = (TZ) => execFileSync(process.execPath, ["--input-type=module", "-e", code], { encoding: "utf8", env: { ...process.env, TZ } }).trim();
+  assert.deepEqual(["Asia/Taipei", "UTC"].map(day), ["2027-01-03", "2027-01-02"]);
+});
+
+test("a date that hides the handoff with the highest number is a warning", () => {
+  const check = (status, ...dates) => validate(project({
+    "roles.yaml": ROLES,
+    "tasks/T-0001-a.md": task(`id: T-0001\ntitle: A\nstatus: ${status}\nowner: a\nreviewer: b\nacceptance: [ok]`),
+    ...Object.fromEntries(dates.map((d, i) => [`handoffs/H-${i + 9}.md`, handoff(`id: H-${i + 9}\ntask: T-0001\nfrom: a\nto: b\ndate: ${d}`, FULL_BODY)])),
+  })).issues;
+  const [issue, ...more] = check("review", "2027-01-03", "2027-01-02");
+  assert.deepEqual([issue.level, issue.code, more], ["warning", "handoff.date-order", []]);
+  assert.match(issue.message, /H-10 \(2027-01-02\).*so H-9 counts as the latest for T-0001/);
+  assert.deepEqual(check("review", "2027-01-03", "2027-01-03"), []);
+  assert.deepEqual(check("review", "2027-01-03", "2027-01-02", "2027-01-04"), [], "only the latest one matters");
+  assert.deepEqual(check("done", "2027-01-03", "2027-01-02"), []);
+});
+
 test("headings inside code fences are ignored", () => {
   const body = FULL_BODY.replace("## Done\nd", "## Done\n```\n## Verification\n```");
   const root = project({

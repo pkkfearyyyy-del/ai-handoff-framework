@@ -1,4 +1,4 @@
-import { hasPlaceholder, type Doc } from "./model.js";
+import { compareId, hasPlaceholder, latestByTask, type Doc } from "./model.js";
 import type { Workspace } from "./validate.js";
 
 export interface Blocker {
@@ -18,28 +18,6 @@ export interface Row {
   latest: string | null;
   /** Who the latest handoff names, when the task file still says somebody else acts next. */
   handed_to: string | null;
-}
-
-// Compare the numeric suffix without losing precision for long or padded ids.
-function compareId(a: string, b: string): number {
-  const x = a.slice(2).replace(/^0+/, "");
-  const y = b.slice(2).replace(/^0+/, "");
-  return x.length - y.length || x.localeCompare(y) || a.localeCompare(b);
-}
-
-function compareHandoff(a: Doc, b: Doc): number {
-  return String(a.data.date).localeCompare(String(b.data.date)) ||
-    compareId(String(a.data.id), String(b.data.id));
-}
-
-function latestByTask(handoffs: Doc[]): Map<string, Doc> {
-  const latest = new Map<string, Doc>();
-  for (const handoff of handoffs) {
-    const task = String(handoff.data.task);
-    const prior = latest.get(task);
-    if (!prior || compareHandoff(handoff, prior) > 0) latest.set(task, handoff);
-  }
-  return latest;
 }
 
 function names(value: unknown): string[] {
